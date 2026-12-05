@@ -40,10 +40,11 @@ async function zhihuAuth(request, url, backend) {
     try {
       const target = new URL(path + url.search, backend);
       const forwarded = new Headers();
-      for (const name of ['Cookie', 'X-Ocean-Auth']) {
-        const value = request.headers.get(name);
-        if (value) forwarded.set(name, value);
-      }
+      const cookies = (request.headers.get('Cookie') || '').split(';').map(value => value.trim())
+        .filter(value => value.startsWith('ocean_zhihu_login=') || value.startsWith('ocean_zhihu_session='));
+      if (cookies.length) forwarded.set('Cookie', cookies.join('; '));
+      const action = request.headers.get('X-Ocean-Auth');
+      if (action) forwarded.set('X-Ocean-Auth', action);
       // Return the redirect to the browser. OAuth cookies must never follow it to an external site.
       const response = await fetch(target, { method: request.method, headers: forwarded, redirect: 'manual', cache: 'no-store' });
       if (response.status < 500) return response;

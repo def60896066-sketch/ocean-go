@@ -29,6 +29,14 @@ python -m app.pipeline serve --port 8180
 - `ZHIHU_ACCESS_SECRET` 开启知乎站内搜索、全网搜索和直答。
 - `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 开启模型规划和生成，留空时使用规则规划和模板。
 
+## 知乎登录
+
+在 FastAPI 服务的 `.env` 或部署环境中配置赛事发放的 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` 和 `ZHIHU_OAUTH_REDIRECT_URI`。回调使用访客打开工作台的域名，例如 `https://你的演示域名/auth/zhihu/callback`。配置值须与赛事后台登记值完全一致。公网演示的 Worker 使用 `WORKBENCH_LIVE_URL` 把登录请求转发给独立的 HTTPS FastAPI 服务。
+
+配置齐全后，工作台顶栏显示「知乎登录」。登录读取用户 ID 和昵称，游客也可以直接使用工作台。会话由一个 FastAPI 进程管理，服务重启、会话到期或用户退出后需要重新登录。部署时保持单进程，扩展到多个实例时需要共享会话存储。反向代理和 Worker 日志应省略 `/auth/zhihu/callback` 的查询参数。
+
+实际联调时，在工作台点击「知乎登录」并在知乎亲自授权，再检查昵称、刷新后的会话和退出。回调须带回本次请求的 `state`。如果知乎回调未返回该参数，工作台会提示回调校验失败。确认赛事应用支持 `state` 后再开放登录。参见[知乎官方 OAuth 文档](https://developer.zhihu.com/docs?key=zhihu_oauth_integrated)。
+
 ## 构建数据与运行测试
 
 下载前查看 [数据来源与使用条款](data/DATA_MANIFEST.md)。以下命令只下载主线评论库，可在 [下载计划](scripts/download_plan.json) 中查看可选数据集。

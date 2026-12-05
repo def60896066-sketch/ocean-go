@@ -13,7 +13,7 @@ from app.agent.evidence import EvidenceLedger
 from app.agent.followup import FollowUp, explain_answer, interpret, rerun_payload, suggest
 from app.agent.planner import deterministic_plan, parse_task
 from app.agent.tools import RunContext, run_tool, tools_for
-from app.config import Settings
+from app.config import Settings, VOICE_PATH
 from app.llm import LLMClient
 from app.open_world import band, find_prices, guess_subject, page_language, parse_amount, voice_of
 from app.scenario import load_scenarios
@@ -232,6 +232,7 @@ def test_reflection_points_the_veterans_at_the_largest_gap():
     assert decisions[0]["action"] == "focus" and decisions[0]["focus"] == "物流到货" and "MM-only_overseas-shipping_delivery" in decisions[0]["reason"]
 
 
+@pytest.mark.skipif(not VOICE_PATH.exists(), reason="run python -m app.pipeline build first")
 def test_reflection_events_are_in_the_run(make):
     agent, _ = make()
     events = list(agent.run({"task": "x", "market": "JP", "category": "beauty", "product_text": "美白淡斑精华，临床验证 7 天见效，销量第一"}, use_llm=False))
@@ -257,6 +258,7 @@ def test_follow_up_intents():
     assert chips[0]["kind"] == "rerun" and any("认证" in chip["text"] for chip in chips)
 
 
+@pytest.mark.skipif(not VOICE_PATH.exists(), reason="run python -m app.pipeline build first")
 def test_follow_up_explains_from_the_run_and_asks_with_its_context(make):
     agent, _ = make()
     final = agent.run_to_end({"task": "x", "market": "JP", "category": "beauty", "product_text": "烟酰胺精华 30 mL，7 天见效", "question": "日本消费者在意什么"}, use_llm=False)

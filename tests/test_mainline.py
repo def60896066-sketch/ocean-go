@@ -12,9 +12,12 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from app import content, preflight, revise
 from app.agent import composer
 from app.agent.planner import deterministic_plan, parse_task
+from app.config import VOICE_PATH
 from app.llm import LLMError
 from test_content import COPY
 from test_preflight import JP_DRAFT, Store, item
@@ -59,6 +62,7 @@ def test_numbers_from_the_facts_are_not_reported_as_invented():
     assert "原文以外" not in given["detail"] and given["status"] == "pass"
 
 
+@pytest.mark.skipif(not VOICE_PATH.exists(), reason="run python -m app.pipeline build first")
 def test_facts_travel_through_the_run_to_the_report(make):
     agent, _ = make()
     final = agent.run_to_end({"task": "我在日本亚马逊卖美妆，文案「烟酰胺精华 30ml，香氛怡人，含 5% 烟酰胺」", "product_facts": "含 5% 烟酰胺，没有小样"})
@@ -111,10 +115,14 @@ def test_a_run_without_a_receiver_side_falls_back_to_localization_by_itself(make
     assert any("只做了语言和用语本地化" in p["text"] and "没有收信方的证据支撑" in p["text"] for p in copy["paragraphs"])
 
 
-def test_no_fallback_without_a_model_or_when_the_card_exists(make, monkeypatch):
+def test_no_fallback_without_a_model(make):
     agent, _ = make()  # no model anywhere: the strategy brief, as before, and no localization attempted
     final = agent.run_to_end({"task": GBA_TASK})
     assert "localized" not in final["views"]["content"]
+
+
+@pytest.mark.skipif(not VOICE_PATH.exists(), reason="run python -m app.pipeline build first")
+def test_no_fallback_when_the_card_exists(make, monkeypatch):
     fake = SplitLLM(GBA_PAIRS)
     monkeypatch.setattr(content, "LLMClient", lambda settings: fake)
     monkeypatch.setattr(revise, "LLMClient", lambda settings: fake)
