@@ -1,0 +1,168 @@
+# 上架前合规清单（2026-12-04 起，compliance_checklist 工具读这一份）。
+#
+# 这是一份“先查什么”的起点，不是法律意见：每一条都写了主管机构和官方入口，发布前以官方现行规定和平台类目审核为准。
+# 只收写的人有把握的条目；没把握的不写，宁可让工具说“这个市场没有收录，先问平台和进口代理”。
+#
+# groups：品类组。subjects 是场景主题代码，words 用来从商品名或文案里认出品类组（一件商品可以落进多个组）。
+# items：每条一个编号（CMP-…，进证据账本），markets 写市场代码，EU 代表欧盟成员国（下面 eu 列表），groups 写品类组，
+#        all 表示对这个市场的所有商品都适用。url 只写官方入口；拿不准具体页面的写到机构首页。
+eu: [DE, FR, ES, IT, NL, PL]
+
+groups:
+  cosmetics: {subjects: [beauty, drugstore], words: [美妆, 护肤, 化妆, 精华, 面霜, 面膜, 口红, 粉底, 防晒, 洗发, 香水, 彩妆, 眼霜, 乳液, 爽肤水, 美白, 牙膏, 沐浴, 身体乳, cosmetic, skincare, serum]}
+  electronics: {subjects: [wireless, electronics, pc, appliance, lighting], words: [耳机, 充电, 数据线, 蓝牙, 电池, 电器, 家电, 小家电, 电动, 智能, 烘干, 吹风, 灯, led, 音箱, 键盘, 鼠标, 无线, wifi, 插头, 适配器, 电源, 牙刷, 加湿器, 风扇, 投影, 手表, electronic, wireless, bluetooth]}
+  toys: {subjects: [toy, baby, toys], words: [玩具, 婴儿, 儿童, 宝宝, 母婴, 积木, 娃娃, 童装, 奶瓶, toy, baby, kids]}
+  food: {subjects: [food], words: [食品, 零食, 茶, 咖啡, 保健, 营养, 糖果, 饮料, 调味, 宠物食品, 猫粮, 狗粮, snack, food, tea, coffee]}
+  textiles: {subjects: [apparel, shoes, fashion], words: [服装, 衣服, 鞋, 纺织, 面料, 外套, 裤, 裙, t恤, 床品, 毛巾, apparel, clothing]}
+
+items:
+  # ---------------- 日本
+  - {id: CMP-JP-KEIHYO, markets: [JP], groups: [all], name: 景品表示法（广告与标示）,
+     what: "「No.1」「最安」「效果保证」这类说法要有客观依据，否则可能构成优良误认或有利误认。",
+     who: 消费者厅, url: "https://www.caa.go.jp/policies/policy/representation/fair_labeling/"}
+  - {id: CMP-JP-PSE, markets: [JP], groups: [electronics], name: 電気用品安全法（PSE 标志）,
+     what: 属于“電気用品”的商品（含 AC 适配器、部分锂离子电池等）销售前要符合技术基准并标示 PSE。先确认商品是否在目录里、属于特定还是非特定電気用品。,
+     who: 经济产业省, url: "https://www.meti.go.jp/policy/consumer/seian/denan/"}
+  - {id: CMP-JP-GITEKI, markets: [JP], groups: [electronics], name: 電波法（技適标志）,
+     what: 蓝牙、Wi-Fi 等无线设备需取得技术基准适合证明并标示技適标志；没有无线功能的商品不适用。,
+     who: 总务省, url: "https://www.tele.soumu.go.jp/"}
+  - {id: CMP-JP-YAKKI, markets: [JP], groups: [cosmetics], name: 薬機法（化妆品）,
+     what: 进口销售化妆品要由持有化妆品制造销售业许可的日本企业负责上市；成分全标示；功效说法限于化妆品允许的效能范围，“7 天见效”“治疗”类说法风险高。,
+     who: 厚生劳动省, url: "https://www.mhlw.go.jp/"}
+  - {id: CMP-JP-FOOD, markets: [JP], groups: [food, toys], name: 食品卫生法（进口申报）,
+     what: 进口食品、与食品接触的器具，以及婴幼儿玩具，要在进口时向检疫所申报并符合规格基准。,
+     who: 厚生劳动省, url: "https://www.mhlw.go.jp/"}
+
+  # ---------------- 欧盟（德、法、西、意、荷、波）
+  - {id: CMP-EU-GPSR, markets: [EU], groups: [all], name: 通用产品安全法规 GPSR（(EU) 2023/988）,
+     what: 2024 年 12 月 13 日起适用：在欧盟销售的消费品要有欧盟境内的负责经济经营者，商品或包装上标示制造商与负责人信息、型号批次；线上商品页也要展示这些信息和警示。,
+     who: 欧盟委员会, url: "https://eur-lex.europa.eu/eli/reg/2023/988/oj"}
+  - {id: CMP-EU-CE, markets: [EU], groups: [electronics], name: CE 标志（低电压、电磁兼容、无线电设备、RoHS）,
+     what: 电器适用低电压指令 2014/35/EU 和电磁兼容指令 2014/30/EU，带无线功能的适用无线电设备指令 2014/53/EU，并符合 RoHS 有害物质限制；要有符合性声明和技术文件。,
+     who: 欧盟委员会, url: "https://single-market-economy.ec.europa.eu/single-market/ce-marking_en"}
+  - {id: CMP-EU-BATT, markets: [EU], groups: [electronics], name: 电池法规（(EU) 2023/1542）,
+     what: 含电池的商品有生产者责任和标识要求，按各国规定注册回收。,
+     who: 欧盟委员会, url: "https://eur-lex.europa.eu/eli/reg/2023/1542/oj"}
+  - {id: CMP-EU-EPR, markets: [EU], groups: [all], name: 生产者延伸责任（EPR）注册,
+     what: 包装、电子电器、电池、纺织等品类在各成员国分别注册并取得编号（如德国 WEEE 在 stiftung ear 注册），平台会要求填写；以各国登记要求为准。,
+     who: 各成员国主管机构, url: "https://environment.ec.europa.eu/topics/waste-and-recycling_en"}
+  - {id: CMP-DE-VERPACKG, markets: [DE], groups: [all], name: 德国包装法 VerpackG（LUCID 注册）,
+     what: 向德国消费者销售带包装的商品前，要在 LUCID 包装登记系统注册并加入回收系统。,
+     who: 包装登记中心 ZSVR, url: "https://www.verpackungsregister.org/"}
+  - {id: CMP-FR-TRIMAN, markets: [FR], groups: [all], name: 法国 EPR 唯一识别号与 Triman 回收标识,
+     what: 按品类在法国的生产者组织注册取得 UIN 唯一识别号，包装和商品按规定印 Triman 回收标识与分类说明。,
+     who: 法国生态转型部, url: "https://www.ecologie.gouv.fr/"}
+  - {id: CMP-EU-COSM, markets: [EU], groups: [cosmetics], name: 欧盟化妆品法规（(EC) 1223/2009）,
+     what: 要有欧盟境内责任人（RP），上市前在 CPNP 通报，备好产品安全报告和产品信息档案（PIF）；标签用销售国语言。,
+     who: 欧盟委员会, url: "https://single-market-economy.ec.europa.eu/sectors/cosmetics_en"}
+  - {id: CMP-EU-TOY, markets: [EU], groups: [toys], name: 玩具安全指令（2009/48/EC，EN 71）,
+     what: 玩具要符合玩具安全要求（EN 71 系列标准）并加 CE 标志，警示语用销售国语言。,
+     who: 欧盟委员会, url: "https://single-market-economy.ec.europa.eu/sectors/toys_en"}
+
+  # ---------------- 美国
+  - {id: CMP-US-FTC, markets: [US], groups: [all], name: FTC 广告宣称与背书规则,
+     what: 广告和商品页里的功效、对比、“Made in USA”类说法要有依据；评价和网红背书要如实披露关系。,
+     who: 美国联邦贸易委员会, url: "https://www.ftc.gov/business-guidance/advertising-marketing"}
+  - {id: CMP-US-FCC, markets: [US], groups: [electronics], name: FCC 设备授权（Part 15）,
+     what: 会发射或可能产生射频的电子设备（蓝牙、Wi-Fi、大多数数字电路）要按类别取得 FCC 授权或做符合性声明。,
+     who: 美国联邦通信委员会, url: "https://www.fcc.gov/engineering-technology/laboratory-division/general/equipment-authorization"}
+  - {id: CMP-US-MOCRA, markets: [US], groups: [cosmetics], name: 化妆品监管现代化法案 MoCRA,
+     what: 化妆品生产设施注册、产品列名、不良事件报告和安全性依据；宣称治疗或改变身体结构会被当作药品。,
+     who: 美国食品药品监督管理局, url: "https://www.fda.gov/cosmetics/cosmetics-laws-regulations/modernization-cosmetics-regulation-act-2022-mocra"}
+  - {id: CMP-US-CPSIA, markets: [US], groups: [toys], name: 儿童产品证书 CPC（CPSIA）,
+     what: 12 岁及以下儿童使用的产品要由 CPSC 认可的实验室检测，出具儿童产品证书并加追踪标签。,
+     who: 美国消费品安全委员会, url: "https://www.cpsc.gov/Business--Manufacturing/Business-Education/childrens-products"}
+  - {id: CMP-US-FOOD, markets: [US], groups: [food], name: FDA 食品设施注册与进口事先通知,
+     what: 生产食品的设施要在 FDA 注册，每批进口食品要提交事先通知（Prior Notice）。,
+     who: 美国食品药品监督管理局, url: "https://www.fda.gov/food"}
+
+  # ---------------- 英国
+  - {id: CMP-GB-UKCA, markets: [GB], groups: [electronics, toys], name: UKCA 或 CE 标志,
+     what: 在英国（大不列颠）销售的电器、玩具等要有 UKCA 标志；英国对多数商品继续承认 CE，以 GOV.UK 现行指引为准。,
+     who: 英国商业贸易部, url: "https://www.gov.uk/guidance/using-the-ukca-marking"}
+  - {id: CMP-GB-COSM, markets: [GB], groups: [cosmetics], name: 英国化妆品法规（英国责任人与 SCPN 通报）,
+     what: 在大不列颠销售化妆品要有英国境内责任人，上市前通过 SCPN 通报。,
+     who: 英国产品安全与标准办公室 OPSS, url: "https://www.gov.uk/"}
+
+  # ---------------- 韩国
+  - {id: CMP-KR-KC, markets: [KR], groups: [electronics], name: KC 认证（电气用品与电波）,
+     what: 电气用品按《电气用品及生活用品安全管理法》做 KC 安全认证；无线设备另需 KC 电波适合性认证（国立电波研究院）。,
+     who: 韩国产业通商资源部国家技术标准院、国立电波研究院, url: "https://www.rra.go.kr/"}
+  - {id: CMP-KR-COSM, markets: [KR], groups: [cosmetics], name: 韩国化妆品法,
+     what: 进口销售要由在韩登记的化妆品责任销售业者负责；美白、抗皱、防晒等功能性化妆品要经审查或报告；标签用韩文。,
+     who: 食品医药品安全处 MFDS, url: "https://www.mfds.go.kr/"}
+  - {id: CMP-KR-KIDS, markets: [KR], groups: [toys], name: 儿童产品安全特别法（KC）,
+     what: 儿童产品按风险等级做安全认证、安全确认或供应者适合性确认，并标示 KC。,
+     who: 国家技术标准院 KATS, url: "https://www.kats.go.kr/"}
+
+  # ---------------- 越南
+  - {id: CMP-VN-COSM, markets: [VN], groups: [cosmetics], name: 越南化妆品产品公布,
+     what: 化妆品上市前由越南境内企业向药品管理局办理产品公布（Phiếu công bố），拿到受理编号后才能销售。,
+     who: 越南药品管理局 DAV, url: "https://dav.gov.vn/"}
+  - {id: CMP-VN-LABEL, markets: [VN], groups: [all], name: 越南商品标签规定,
+     what: 进口商品要有越南语的补充标签（名称、成分或规格、产地、负责企业等），以现行标签法令为准。,
+     who: 越南工贸部等, url: "https://moit.gov.vn/"}
+
+  # ---------------- 巴西
+  - {id: CMP-BR-ANATEL, markets: [BR], groups: [electronics], name: ANATEL 认证,
+     what: 带蓝牙、Wi-Fi 的设备以及手机充电器等通信相关产品要取得 ANATEL 认证，商品页和包装上标认证号。,
+     who: 巴西国家电信局, url: "https://www.gov.br/anatel/"}
+  - {id: CMP-BR-INMETRO, markets: [BR], groups: [toys, electronics], name: INMETRO 合格评定,
+     what: 玩具和部分电器属于强制合格评定，要有 INMETRO 标志。,
+     who: 巴西国家计量标准与工业质量研究院, url: "https://www.gov.br/inmetro/"}
+  - {id: CMP-BR-ANVISA, markets: [BR], groups: [cosmetics, food], name: ANVISA 通报或注册,
+     what: 化妆品、食品等按风险等级向 ANVISA 通报或注册，由巴西境内持证企业负责。,
+     who: 巴西国家卫生监督局, url: "https://www.gov.br/anvisa/"}
+
+  # ---------------- 泰国
+  - {id: CMP-TH-TISI, markets: [TH], groups: [electronics, toys], name: TISI 强制标准认证,
+     what: 列入强制标准的电器、玩具等要取得 TISI 认证并标示。,
+     who: 泰国工业标准协会, url: "https://www.tisi.go.th/"}
+  - {id: CMP-TH-NBTC, markets: [TH], groups: [electronics], name: NBTC 无线设备认证,
+     what: 无线通信设备要符合 NBTC 的技术标准并按类别认证或登记。,
+     who: 泰国国家广播电信委员会, url: "https://www.nbtc.go.th/"}
+  - {id: CMP-TH-FDA, markets: [TH], groups: [cosmetics, food], name: 泰国 FDA 化妆品通报与食品注册,
+     what: 化妆品上市前通报、食品注册，由泰国境内企业办理。,
+     who: 泰国食品药品监督管理局, url: "https://www.fda.moph.go.th/"}
+
+  # ---------------- 印尼
+  - {id: CMP-ID-BPOM, markets: [ID], groups: [cosmetics, food], name: BPOM 注册,
+     what: 化妆品和加工食品上市前在 BPOM 注册或通报，由印尼境内企业办理。,
+     who: 印尼食品药品监督局, url: "https://www.pom.go.id/"}
+  - {id: CMP-ID-HALAL, markets: [ID], groups: [cosmetics, food], name: 清真认证（BPJPH）,
+     what: 清真认证按品类分阶段强制，食品饮料在前、化妆品等随后；以 BPJPH 最新时间表为准。,
+     who: 印尼清真产品保证机构, url: "https://bpjph.halal.go.id/"}
+  - {id: CMP-ID-SNI, markets: [ID], groups: [electronics, toys], name: SNI 强制国家标准,
+     what: 列入强制 SNI 的商品（如玩具、部分电器）要取得 SNI 认证并标示。,
+     who: 印尼国家标准化机构 BSN, url: "https://bsn.go.id/"}
+
+  # ---------------- 沙特
+  - {id: CMP-SA-SABER, markets: [SA], groups: [all], name: SASO 符合性（SABER 平台）,
+     what: 受监管商品通过 SABER 平台取得产品符合性证书（PCoC），每批货再取得货运证书（SCoC）。,
+     who: 沙特标准计量质量局 SASO, url: "https://saber.sa/"}
+  - {id: CMP-SA-SFDA, markets: [SA], groups: [cosmetics, food], name: SFDA 登记,
+     what: 化妆品和食品在 SFDA 登记或通报。,
+     who: 沙特食品药品管理局, url: "https://www.sfda.gov.sa/"}
+
+  # ---------------- 加拿大、澳大利亚、墨西哥、俄罗斯
+  - {id: CMP-CA-ISED, markets: [CA], groups: [electronics], name: ISED 无线设备认证,
+     what: 无线设备要取得加拿大创新、科学与经济发展部（ISED）的认证并标 IC 编号。,
+     who: 加拿大 ISED, url: "https://ised-isde.canada.ca/"}
+  - {id: CMP-CA-COSM, markets: [CA], groups: [cosmetics], name: 加拿大化妆品通报,
+     what: 化妆品在加拿大开始销售后 10 天内向加拿大卫生部提交化妆品通报表，标签双语。,
+     who: 加拿大卫生部, url: "https://www.canada.ca/en/health-canada/services/consumer-product-safety/cosmetics.html"}
+  - {id: CMP-AU-RCM, markets: [AU], groups: [electronics], name: RCM 标志（电气安全与电磁兼容）,
+     what: 在澳大利亚销售的电器要符合电气安全和电磁兼容要求，按等级登记并标 RCM。,
+     who: 澳大利亚各州电气安全监管机构, url: "https://www.erac.gov.au/"}
+  - {id: CMP-MX-NOM, markets: [MX], groups: [all], name: NOM 官方标准与西班牙语标签,
+     what: 进口商品按品类适用 NOM 标准（如电器安全、商业标签），标签用西班牙语；化妆品另受 COFEPRIS 监管。,
+     who: 墨西哥经济部、COFEPRIS, url: "https://www.gob.mx/cofepris"}
+  - {id: CMP-RU-EAC, markets: [RU], groups: [all], name: 欧亚经济联盟 EAC 合格评定,
+     what: 受技术法规管辖的商品要做 EAC 认证或符合性声明并标 EAC 标志。,
+     who: 欧亚经济委员会, url: "https://eec.eaeunion.org/"}
+
+# 没有收录这个市场或品类时给的通用起点（不进具体法规）。
+fallback:
+  - {id: CMP-GEN-PLATFORM, name: 平台类目审核, what: 先在目标平台的卖家后台查这个类目要交哪些资质（多数平台会列出认证、检测报告和授权书），这是最快的一手清单。}
+  - {id: CMP-GEN-IMPORTER, name: 当地进口商或清关代理, what: 让当地进口商或清关代理按商品编码（HS 编码）确认进口许可、强制认证和标签语言要求。}
+  - {id: CMP-GEN-CLAIMS, name: 宣称与标签, what: 功效、对比和“第一”“最”类说法按当地广告法规核对，标签语言按当地要求补齐。}

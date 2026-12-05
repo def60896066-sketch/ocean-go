@@ -1,0 +1,66 @@
+# 宣称风险规则 v1（2026-12-01：四条通用规则补了日、德、法、西写法）。
+# 新写法只收各语言里和中文规则同义、广告里常见的说法；拉丁字母语言一律加 \b 词边界，免得「cura」命中「manicura」。
+# 日文里和中文写法相同的词（美白、再生、消炎……）不重复收，中文那一套已经能查到。
+#
+# 重要：命中只是提示，不等于违规，也不等于安全。这里的 note 写的是规则方向，不是法律意见；
+# 发布前要按目标市场的现行法规人工复核。
+# patterns 是正则表达式，不区分大小写；含反斜杠或问号的模式必须用单引号包起来。
+version: 1.0
+rules:
+  - id: absolute_claim
+    title: 绝对化用语
+    severity: high
+    note:
+      CN: 《广告法》禁止使用“国家级”“最高级”“最佳”等用语。
+      default: 多数市场要求广告里的“第一”“最”类表述有可核验的依据，否则可能构成虚假或误导性宣传。
+    patterns:
+      zh: [最好, 最佳, 最强, 最有效, 第一, 唯一, 顶级, 极致, 国家级, 世界级, 全网最, 史上最, 销量第一, 第一名, 'No\.?\s?1']
+      en: ["world's #1", number one, 'No\.?\s?1', the best, best ever, guaranteed, '100% effective', miracle, instant results, forever]
+      ja: [世界一, 日本一, 業界一, ナンバーワン, ナンバー1, 最高級, 最強, 最高の, 完璧, 絶対に, 史上最, 唯一無二, 永久に]
+      de: ['\bNr\.?\s?1\b', '\b(?:die|der|das) beste\b', '\bgarantiert\b', '\bWunder\w*', '\bsofortige Ergebnisse\b', '\bfür immer\b', '\bweltweit führend\b']
+      fr: ['\bn°\s?1\b', '\b(?:le|la) meilleure?\b', '\bgaranti(?:e|s|es)?\b', '\bmiraculeu(?:x|se)\b', '\brésultats immédiats\b', '\bpour toujours\b']
+      es: ['\bn\.?º\s?1\b', '\b(?:el|la) mejor\b', '\bgarantizad[oa]s?\b', '\bmilagros[oa]\b', '\bresultados inmediatos\b', '\bpara siempre\b']
+
+  - id: medical_claim
+    title: 医疗或生理功能宣称
+    severity: high
+    note:
+      US: 美国把“诊断、治疗、治愈、预防疾病”以及“改变身体结构或功能”的宣称按药品管理，普通化妆品不能这样宣称。
+      CN: 中国普通化妆品不得宣称医疗作用。
+      default: 多数市场禁止普通化妆品宣称治疗、治愈或改变身体机能。
+    patterns:
+      zh: [治疗, 治愈, 抗炎, 消炎, 杀菌, 祛疤, 再生, 排毒, 抗癌, 修复受损, 处方]
+      en: [cure, cures, treat, treats, treatment, heals, healing, anti-inflammatory, antibiotic, clinically proven, FDA approved, prescription]
+      ja: [治る, 治療, 治癒, 完治, 殺菌, 抗炎症, デトックス, 医薬品, 処方, 効能, 病気]
+      de: ['\bheilt\b', '\bheilen\b', '\bHeilung\b', '\bbehandelt\b', '\bBehandlung\b', '\bentzündungshemmend\b', '\bantibakteriell\b', '\bverschreibungspflichtig\b']
+      fr: ['\bguérit\b', '\bguérir\b', '\bsoigne\b', '\btraitement\b', '\banti-inflammatoire\b', '\bantibactérien(?:ne)?\b', '\bsur ordonnance\b']
+      es: ['\bcura\b', '\bcurar\b', '\btratamiento\b', '\bantiinflamatori[oa]\b', '\bantibacterian[oa]\b', '\bcon receta\b']
+
+  - id: whitening_spot
+    title: 美白祛斑抗皱类功效宣称
+    severity: medium
+    note:
+      JP: 日本对化妆品可宣称的功效有明确清单；“美白”“改善色斑”“改善皱纹”属于医药品部外品（准药）的功效，普通化妆品不能宣称。
+      CN: “美白”“祛斑”在中国属于特殊化妆品，需要注册。
+      US: 这类表述如果涉及改变皮肤功能，可能被认定为药品宣称。
+      default: 欧盟等市场要求功效宣称有可验证的科学证据。
+    patterns:
+      zh: [美白, 祛斑, 淡斑, 除皱, 抗皱, 祛痘, 瘦身, 减肥, 抗衰老]
+      en: [whiten, whitening, 'lighten skin', lightening, lightens, anti-aging, antiaging, anti-wrinkle, 'wrinkle removal', slimming, 'weight loss', spot-fading]
+      ja: [シミが消, シミを消, シワが消, しわが消, シミ取り, アンチエイジング, 若返, 痩せ, 脂肪燃焼]
+      de: ['\baufhellend\w*', '\bAufhellung\b', '\bbleichend\b', '\bAnti-?Aging\b', '\bAnti-?Falten\b', '\bFalten entfernen\b', '\bAbnehmen\b', '\bschlank machend\b']
+      fr: ['\bblanchissant\w*', '\béclaircissant\w*', '\banti-âge\b', '\banti-rides\b', '\bminceur\b', '\bamincissant\w*']
+      es: ['\bblanqueador\w*', '\baclarante\w*', '\bantiedad\b', '\bantiarrugas\b', '\badelgazante\w*']
+
+  - id: quantified_claim
+    title: 需要举证的量化或权威背书
+    severity: medium
+    note:
+      default: 带数字、百分比，或“临床验证”“医学证明”“专利”的表述，多数市场要求留存可核验的证据；权威机构背书类的表述尤其要有授权。
+    patterns:
+      zh: ['\d+%', '提升\d+', '增加\d+', '\d+\s*(?:天|日|周|个月)(?:内|后)?\s*(?:即可|就能|可)?\s*(?:见效|见到效果|看到效果)', 临床验证, 医学证明, 实验证明, 专利成分, 专利技术, 医生推荐, 皮肤科推荐]
+      en: ['\d+%', '\b(?:results?|visible changes?) (?:in|within) \d+\s+(?:days?|weeks?)\b', clinically proven, scientifically proven, dermatologist recommended, dermatologist tested, patented, studies show, doctor recommended]
+      ja: ['\d+\s?[%％]', '\d+\s*(?:日|週間)(?:で|以内に)\s*(?:効果(?:を)?実感|効果が出|変化(?:を)?実感)', 臨床試験, 臨床実験, 医学的に証明, 科学的に証明, 皮膚科医推奨, 医師推奨, 特許成分, 特許技術, 特許取得]
+      de: ['\d+\s?%', '\bklinisch (?:getestet|bewiesen|geprüft)\b', '\bwissenschaftlich (?:bewiesen|belegt)\b', '\bdermatologisch getestet\b', '\bpatentiert\w*', '\bStudien zeigen\b', '\bvon Ärzten empfohlen\b']
+      fr: ['\d+\s?%', '\bcliniquement prouvé\w*', '\bscientifiquement prouvé\w*', '\btesté sous contrôle dermatologique\b', '\bbreveté\w*', '\brecommandé par les dermatologues\b']
+      es: ['\d+\s?%', '\bclínicamente probad[oa]\b', '\bcientíficamente probad[oa]\b', '\bdermatológicamente probad[oa]\b', '\bpatentad[oa]\b', '\brecomendado por dermatólogos\b']

@@ -1,0 +1,142 @@
+{
+  "_comment": "Download plan consumed by scripts/download_queue.py. One entry per dataset; every dataset lands in its own directory under data/raw. Core data for the main product comes before pivot data because the mirror is unreliable and the important sets should arrive first. Entries marked deferred are skipped unless --include-deferred is passed.",
+  "datasets": [
+    {
+      "name": "kellycyy__CulturalBench",
+      "repo": "kellycyy/CulturalBench",
+      "include": null,
+      "tier": "core",
+      "note": "CulturalBench: 1,227 human-verified cultural-knowledge questions, 45 regions incl. Vietnam/Japan/Hong Kong. CC BY 4.0."
+    },
+    {
+      "name": "FreedomIntelligence__ACVA-Arabic-Cultural-Value-Alignment",
+      "repo": "FreedomIntelligence/ACVA-Arabic-Cultural-Value-Alignment",
+      "include": null,
+      "tier": "core",
+      "note": "Arabic cultural value alignment (MENA market). Apache-2.0."
+    },
+    {
+      "name": "HiTZ__CROQ",
+      "repo": "HiTZ/CROQ",
+      "include": null,
+      "tier": "core",
+      "note": "Culture-related open questions, 1,320 questions x 24 languages. CC BY-NC-SA 4.0."
+    },
+    {
+      "name": "sameearif__CultureLens",
+      "repo": "sameearif/CultureLens",
+      "include": null,
+      "tier": "core",
+      "note": "Cultural norms across 75 countries with Schwartz values. CC BY-NC 4.0."
+    },
+    {
+      "name": "ntquang0410__zh-vie_ecom",
+      "repo": "ntquang0410/zh-vie_ecom",
+      "include": [
+        "README.md", "manifest.json",
+        "data/1688/README.md", "data/1688/cleaned/*", "data/1688/snapshot/*.parquet", "data/1688/bronze/*",
+        "data/LLM/README.md", "data/LLM/bilingual_official/*",
+        "data/LLM/1688/full_dataset/*", "data/LLM/1688/descriptions/*", "data/LLM/1688/title_translations/*",
+        "data/tiki/README.md", "data/tiki/cleaned/*", "data/tiki/snapshot/*.parquet", "data/tiki/bronze/*",
+        "data/LLM/tiki/full_dataset/*", "data/LLM/tiki/descriptions/*", "data/LLM/tiki/title_translations/*"
+      ],
+      "exclude": ["data/1688/cleaned/bilingual_zh_vi_cado.parquet", "data/tiki/cleaned/tiki_vi_cado.parquet"],
+      "priority": ["data/LLM/bilingual_official/", "data/1688/cleaned/", "data/tiki/cleaned/", "data/LLM/1688/full_dataset/", "data/LLM/1688/descriptions/", "data/LLM/1688/title_translations/", "data/1688/snapshot/", "data/tiki/snapshot/", "data/LLM/tiki/", "data/1688/bronze/", "data/tiki/bronze/"],
+      "tier": "core",
+      "note": "1688 (zh) <-> Tiki (vi) e-commerce titles, attributes and descriptions; includes Gemma/Qwen3/COMETKiwi-selected translations. Apache-2.0. Raw crawl JSONL and back-translation experiments are left out."
+    },
+    {
+      "name": "srvmishra832__multilingual-amazon-reviews-6-languages",
+      "repo": "srvmishra832/multilingual-amazon-reviews-6-languages",
+      "include": ["README.md", "data/*"],
+      "tier": "core",
+      "note": "MARC mirror (Amazon Multilingual Reviews Corpus): 6 languages x 200k train / 5k validation / 5k test, 31 product categories incl. beauty. Amazon licence: non-commercial research only."
+    },
+    {
+      "name": "Shofo__shofo-tiktok-general-small__metadata",
+      "repo": "Shofo/shofo-tiktok-general-small",
+      "include": ["README.md", "LICENSE*", "metadata.parquet"],
+      "tier": "core",
+      "note": "Metadata only (transcripts, hashtags, engagement metrics) for 50k TikTok videos; the 297GB of video files are not downloaded. Licence tag is 'other': confirm from README before relying on it."
+    },
+    {
+      "name": "lablup__tariff_trade_domain.synthetic_trade_email_sum_tag_kr",
+      "repo": "lablup/tariff_trade_domain.synthetic_trade_email_sum_tag_kr",
+      "include": null,
+      "tier": "pivot",
+      "note": "Synthetic B2B trade email threads with summaries and intent tags, ko and en. CC BY 4.0."
+    },
+    {
+      "name": "snap-stanford__humanual-email",
+      "repo": "snap-stanford/humanual-email",
+      "include": null,
+      "tier": "pivot",
+      "note": "Real business emails with task labels (Enron-derived). CC BY-NC 4.0."
+    },
+    {
+      "name": "yugalinks__import-export-product-profile-series-v1",
+      "repo": "yugalinks/import-export-product-profile-series-v1",
+      "include": null,
+      "tier": "pivot",
+      "note": "HS6 yearly trade profile series 1995-2024 with concentration and volatility scores. Custom provider terms; read LICENSE."
+    },
+    {
+      "name": "raptorkwok__cantonese-chinese-parallel-corpus-base",
+      "repo": "raptorkwok/cantonese-chinese-parallel-corpus-base",
+      "include": null,
+      "tier": "pivot",
+      "note": "Cantonese <-> written Chinese parallel sentences, 130k+ pairs. CC0-1.0."
+    },
+    {
+      "name": "ClarusC64__maritime-bill-of-lading-document-set-coherence-risk-v0.1",
+      "repo": "ClarusC64/maritime-bill-of-lading-document-set-coherence-risk-v0.1",
+      "include": null,
+      "tier": "pivot",
+      "note": "Tiny seed set (KBs) of bill-of-lading document-set coherence risk. MIT. Downloaded only to inspect what it is."
+    },
+    {
+      "name": "simutrade__simutrade-rag-sft-28k__corpus",
+      "repo": "simutrade/simutrade-rag-sft-28k",
+      "include": ["README.md", "LICENSE*", "corpus/*"],
+      "tier": "pivot",
+      "deferred": true,
+      "note": "DO NOT USE. Downloaded once on 2026-11-30 and deleted after reading LICENSE: corpus.jsonl is verbatim text extracted from UNCTAD, DHL, World Bank and McKinsey reports; the DHL and McKinsey material is copyrighted and the file grants no open license. Kept in the plan only so nobody re-downloads it by accident."
+    },
+    {
+      "name": "StrataSynth__stratasynth-cross-cultural-negotiation",
+      "repo": "StrataSynth/stratasynth-cross-cultural-negotiation",
+      "include": null,
+      "tier": "pivot",
+      "note": "Synthetic negotiation dialogues (GB and US only, 100 conversations) with intent and communication-act labels. MIT."
+    },
+    {
+      "name": "HKAllen__cantonese-chinese-parallel-corpus",
+      "repo": "HKAllen/cantonese-chinese-parallel-corpus",
+      "include": null,
+      "tier": "pivot",
+      "note": "Cantonese <-> Simplified Chinese parallel corpus (yue/zh JSON). CC BY 4.0."
+    },
+    {
+      "name": "drew-ipp__invoice-extraction-benchmark",
+      "repo": "drew-ipp/invoice-extraction-benchmark",
+      "include": null,
+      "tier": "pivot",
+      "note": "Synthetic invoice documents (pdf/jpg/png) with answer JSON incl. hard negatives (inflated total, wrong VAT, multiple invoices). CC BY 4.0."
+    },
+    {
+      "name": "naver-clova-ix__cord-v2__valtest",
+      "repo": "naver-clova-ix/cord-v2",
+      "include": ["README.md", "dataset_infos.json", "data/validation-*", "data/test-*"],
+      "tier": "pivot",
+      "note": "CORD v2 receipts (image + ground-truth JSON), validation+test only. CC BY 4.0."
+    },
+    {
+      "name": "nirmalendu01__amazon-reviews-2023-cf-pairs-multilingual",
+      "repo": "nirmalendu01/amazon-reviews-2023-cf-pairs-multilingual",
+      "include": ["README.md", "en/pairs.jsonl", "translations/pairs_*.jsonl"],
+      "tier": "core",
+      "deferred": true,
+      "note": "Amazon Reviews 2023 text paired with en/ja/ar/hi/ru/sw/zh translations; a review-domain translation reference for E4. Deferred: the repository is Xet-backed (mirror reports 0 bytes of storage) and the mirror reset the connection on three attempts. CC BY 4.0 (uploader tag)."
+    }
+  ]
+}

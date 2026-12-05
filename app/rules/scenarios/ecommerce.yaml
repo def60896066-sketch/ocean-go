@@ -1,0 +1,356 @@
+# 场景包：卖货（跨境电商）。对应官方赛道里的"跨境电商"，也贴近"品牌出海"。
+#
+# 一个场景一个文件：谁发信、谁收信、两端的声音从哪来、比哪些维度、改什么、发到哪，都在这里。
+# 引擎不随场景变化（听两边 → 照镜子 → 改文案 → 问过来人），所以加场景是加文件，不是改代码。
+# 这个场景是做深的那个：海外一侧有评论库，有评测，演示用它。
+id: ecommerce
+verb: 卖货
+name: 卖货：跨境电商
+official: 跨境电商
+sender: 中小跨境卖家
+receiver: 海外消费者
+reader: 中国中小跨境卖家            # 报告写给谁
+subject_label: 品类
+card_name: 卖点错位卡
+copy_label: 商品文案
+copy_step_title: 改文案
+sender_side_label: 国内              # 报告里对发信方一侧的叫法
+receiver_template: "{market}消费者"  # 报告里对收信方的叫法
+artifact: listing                    # 要改写成什么：listing 商品页
+receiver_language: vi                # 只对没有评论库的市场（越南）有意义：全网搜索的查询词和收信方一侧文本是越南语
+
+default_market: JP
+default_subject: beauty
+default_question: "{market}市场做{subject}，平台规则、物流和认证方面有哪些坑？"
+
+# 收信方市场。words 用来从一句话里认出市场；receiver_language 只在没有评论库、改用全网搜索的市场用到。
+markets:
+  JP: {words: [日本, 日站, 日亚, 乐天, japan, japanese, 日语]}
+  DE: {words: [德国, 德站, germany, german, 德语]}
+  FR: {words: [法国, 法站, france, french, 法语]}
+  ES: {words: [西班牙, 西站, spain, spanish, 西语]}
+  US: {words: [美国, 美站, 北美, usa, united states, 英语市场]}
+  VN: {words: [越南, vietnam, 越南语, shopee越南, tiki]}
+  GLOBAL: {words: [tiktok全球, 海外社媒]}
+# 没有评论库的市场：收信方一侧改用全网搜索取当地语言的实时内容，凑不够 30 条可用内容就不出错位卡。
+# 2026-12-02 实测：这个全网搜索索引里的越南语页面很少（美妆 9 条查询只收回约 30 条不重复的越南语页面，
+# 多是无关站点），所以越南一侧通常建不起来，报告里如实写明，不出错位卡。
+web_markets: [VN]
+# 开放市场（2026-12-04）：app/config.py OPEN_MARKETS 里的韩国、泰国、巴西、英国、沙特等。没有评论库，也没有当地语言词典，
+# 认得出来，但不出错位卡：智能体改用开放调研（全网搜索，中文行业页、英文页、当地语言页分开标注）、价格扫描、合规清单和知乎过来人。
+open_markets: all
+
+# 主题。words 用来从一句话里认出品类；name_en 给英文搜索用。表里没有的品类按自由文本处理。
+subjects:
+  beauty: {name: 美妆, name_en: skincare, words: [美妆, 护肤, 化妆, 精华, 面霜, 面膜, 口红, 粉底, 防晒, 洗发, 香水, 彩妆, 眼霜, 乳液, 爽肤水, 美白, beauty, skincare, cosmetic]}
+  home: {name: 家居, name_en: home goods, words: [家居, 收纳, 床品, 厨房, 家纺, 毛巾, 杯子, home]}
+  wireless: {name: 无线与数码配件, name_en: wireless earbuds, words: [耳机, 充电, 数据线, 手机壳, 蓝牙, 数码配件, 充电宝, wireless, earbuds]}
+  apparel: {name: 服饰, name_en: clothing, words: [服装, 衣服, 裙, 外套, 羽绒服, t恤, 裤, 服饰, apparel, clothing]}
+
+queries:
+  # 发信方一侧（知乎站内）。查的是"中国消费者在讨论这个品类的什么"，所以用消费者口吻的词：
+  # 使用感受、踩雷、回购、值不值得买。不要写成卖家口吻，否则测到的是卖家在意什么。
+  sender:
+    beauty: [护肤品 使用感受, 精华 踩雷, 面霜 真实体验, 化妆品 值不值得买, 防晒 测评, 美妆 回购清单, 粉底 推荐 避雷, 洗发水 使用感受]
+    home: [家居好物 使用感受, 收纳 踩雷, 家居用品 值不值得买, 床品 真实体验, 厨房用品 回购, 家居 避雷清单]
+    wireless: [蓝牙耳机 使用感受, 充电宝 踩雷, 数据线 推荐 避雷, 手机壳 值不值得买, 无线充电器 真实体验, 数码配件 回购]
+    apparel: [衣服 网购 踩雷, 羽绒服 真实体验, 裤子 尺码 推荐, 服装 值不值得买, 鞋 使用感受, 网购衣服 回购]
+    default: ["{subject} 使用感受", "{subject} 踩雷", "{subject} 值不值得买", "{subject} 真实体验"]
+  # 收信方一侧（全网搜索，当地语言）。只在没有评论库的市场使用；每个查询最多 20 条，结果缓存 6 小时并写离线快照。
+  # 查回的页面要不含中日韩文字才算越南消费者的声音（app/zhihu_voice.py）。
+  receiver:
+    beauty: [mỹ phẩm review, kem dưỡng da đánh giá, mua mỹ phẩm online kinh nghiệm, kinh nghiệm mua mỹ phẩm online, đánh giá mỹ phẩm]
+    home: [đồ gia dụng review, đồ dùng nhà bếp đánh giá]
+    wireless: [tai nghe bluetooth review, sạc dự phòng đánh giá]
+    apparel: [quần áo online review, mua quần áo online kinh nghiệm]
+    default: ["{subject_en} review", "{subject_en} đánh giá"]
+  # 问过来人。查的是"做过这个市场的卖家怎么说"，{market} 和 {subject} 会被替换。
+  veterans:
+    - "{market} 跨境电商 {subject} 经验"
+    - "亚马逊{market}站 {subject} 卖家"
+    - "{market}市场 {subject} 出海 踩坑"
+  # 问题推荐的主题词（分发辅助里"知乎上可以回答的问题"）。只用领域词：推荐器按单个词匹配，
+  # 2026-12-02 实测带"日本"的主题推荐出来的是日本政治，带"德国"的是德国历史；"亚马逊 跨境电商"推荐出的 10 个全是卖家的问题。
+  # 列出时要求标题带第一个词、并且带其余词里的至少一个。
+  topic: "亚马逊 跨境电商"
+
+# 维度词典 v0：评论在谈产品的哪个方面。
+#
+# 匹配方式由 app/rule_engine.py 实现：
+#   含 CJK 字符的关键词   按子串匹配
+#   其余关键词            按"词首边界 + 词干 + 任意词尾"匹配，所以写词干即可：
+#                         irritat 命中 irritation、irritating、irrité、irrita
+#   前缀 = 的关键词       只匹配整词，用于一加词尾就会误命中的词：
+#                         =cap 避免 capacity，=beau 避免 beaucoup，=dura 避免 durante
+#
+# 取舍原则：
+#   - 不收泛词。nice、little、late、多い 这类词在评论里到处都是，收进来会把无关评论算到维度上。
+#   - 一个词只归一个维度。flimsy 归"质量做工"，paquete 归"物流到货"。
+#   - 这是一份起点词典，不是标准。改词条前先抽样看命中是否合理（python scripts/lexicon_sample.py）。
+#
+# v1（2026-12-01）：问题类维度加 negation 块，收"否定问题 = 夸奖"的短语，如 不刺激、刺激がない、no leak。
+#   一条文本对某维度只有这类命中时，不再算作提到了该维度（v0 会把「温和不刺激」算进刺激过敏的提及数）。
+#   两条底线：只收否定式短语，不收任何直白的夸奖词（好吸收、well packaged 仍算提及）；
+#   反向的否定（没效果、不好闻、never received）本身是抱怨，绝不能收进来。版本号在 lexicon_version。
+lexicon_version: v1
+lexicon:
+  efficacy:
+    zh: 效果功效
+    keywords:
+      en: [works, worked, effective, effectiveness, results, notice a difference, see a difference, does the job, no difference, didn't work, did not work]
+      zh: [效果, 见效, 有效, 没用, 无效, 管用, 没效果, 不见效]
+      ja: [効果, 効く, 効いた, 実感, 効能]
+      de: [Wirkung, wirkt, wirken, effektiv, Effekt, Ergebnis, bringt nichts]
+      fr: [efficace, efficacité, effet, résultats, fonctionne, marche vraiment]
+      es: [efectiv, efecto, resultados, funciona]
+      vi: [hiệu quả, tác dụng, không tác dụng]
+  skin_reaction:
+    zh: 刺激过敏
+    keywords:
+      en: [irritat, rash, breakouts, broke out, broke me out, breakout, itch, redness, burning sensation, burns my, burned my, allergic, allergy, stings, sensitive skin, react]
+      zh: [刺激, 过敏, 泛红, 刺痛, 闷痘, 痒, 不适, 刺眼]
+      ja: [刺激, 肌荒れ, かゆ, 赤み, アレルギー, チクチク, 肌に合わ]
+      de: [Reizung, reizt, Ausschlag, juckt, Juckreiz, Rötung, Rötungen, Allergie, unverträglich]
+      fr: [irritat, irrité, irritée, démangeais, rougeur, rougeurs, allergie, réaction, pique]
+      es: [irrita, sarpullido, pica, picazón, enrojecim, alergia, escozor, reacción]
+      vi: [kích ứng, dị ứng, ngứa, mẩn, châm chích, bỏng rát]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [不刺激, 不刺眼, 没有刺激, 无刺激, 没刺激, 不过敏, 不致敏, 不泛红, 不刺痛, 不痒, 不闷痘]
+      ja: [刺激がない, 刺激なし, 刺激なく, 肌荒れしない, かゆみがない, かゆみなし, 赤みがない, チクチクしない]
+      en: [not irritat, no irritation, doesn't irritat, didn't irritat, not allergic, no allergic reaction, no rash, not itchy, doesn't itch, no redness, no breakouts, doesn't sting, didn't sting, no reaction]
+      de: [keine Reizung, reizt nicht, juckt nicht, juckte nicht, keine Rötung, keine Rötungen, keine Allergie]
+      fr: [pas d'irritation, sans irritation, ne pique pas, ne gratte pas, pas de rougeur, pas de réaction, aucune réaction, pas allergique]
+      es: [no irrita, no pica, no picazón, sin picazón, no es alergénico, no enrojece]
+  price:
+    zh: 价格性价比
+    keywords:
+      en: [price, prices, priced, cheap, expensive, overpriced, affordable, worth, money, value, cost, costs]
+      zh: [价格, 便宜, 贵, 划算, 性价比, 价钱, 特价, 优惠, 值得, 不值]
+      ja: [価格, 安い, 安かっ, 安さ, 安価, 高い, 高かっ, 高すぎ, コスパ, お得, 値段]
+      de: [Preis, Preise, günstig, teuer, Preis-Leistung, Preisleistung, Geld, kostet]
+      fr: [prix, =cher, =chers, chèr, abordable, coût, coûte, vaut, rapport qualité]
+      es: [precio, precios, barato, barata, caro, carís, coste, vale la pena, calidad-precio]
+      vi: [giá, rẻ, đắt, đáng tiền]
+  texture_feel:
+    zh: 质地肤感
+    keywords:
+      en: [texture, sticky, greasy, oily, smooth, creamy, watery, absorbs, absorbed, lightweight]
+      zh: [质地, 肤感, 清爽, 黏, 粘, 好吸收, 吸收, 油腻, 水润, 清洁力, 温和]
+      ja: [テクスチャ, 使用感, ベタつく, ベタベタ, しっとり, さっぱり, 泡, 泡立, 伸び, 落ち]
+      de: [Konsistenz, Textur, fettig, klebrig, schmierig, zieht ein, eingezogen, reichhaltig, schäumt]
+      fr: [texture, onctueux, onctueuse, gras, grasse, collant, collante, pénètre, mousse]
+      es: [textura, grasos, cremos, absorbe, espuma]
+      vi: [kết cấu, nhờn, thẩm thấu, bọt]
+    negation:
+      zh: [不油腻, 不黏, 不粘, 不粘腻, 不搓泥, 不假白, 不紧绷, 不厚重]
+      ja: [ベタベタしない, 落ちない, 落ちにくい]
+      en: [not greasy, not oily, not sticky, no greasiness, not watery]
+      de: [nicht fettig, nicht klebrig, nicht schmierig]
+      fr: [pas gras, pas grasse, pas collant, pas collante, non gras]
+      es: [nada grasos, no es graso]
+  scent:
+    zh: 气味香味
+    keywords:
+      en: [smell, smells, scent, scents, fragrance, odor, perfume, stink, stinks, aroma]
+      zh: [味道, 气味, 香味, 香气, 香氛, 香精, 难闻, 好闻]
+      ja: [香り, 匂い, 香水, フレグランス]
+      de: [Geruch, Gerüche, Duft, Düfte, riecht, duftet]
+      fr: [odeur, odeurs, parfum, parfumé, sent bon, senteur, fragrance]
+      es: [olor, olores, aroma, aromas, fragancia, huele, perfume, hedor]
+      vi: [mùi, hương, thơm, mùi hôi]
+    negation:
+      zh: [不难闻, 没有异味, 没异味, 无异味, 没有怪味, 没怪味, 没味道, 没有味道, 没什么味道, 不刺鼻]
+      ja: [匂いがない, 匂いなし, 香りがしない]
+      en: [no odor, no scent, no fragrance, fragrance free, fragrance-free, doesn't stink]
+      de: [kein Geruch, riecht nicht]
+      fr: [sans odeur, pas d'odeur]
+      es: [sin olor, no tiene olor]
+  packaging:
+    zh: 包装破损
+    keywords:
+      en: [packaging, package, packaged, leaked, leaking, leak, broken, damaged, cracked, seal, sealed, bottle, pump, =cap, =caps, lid, =jar, =jars, tube, dispenser]
+      zh: [包装, 破损, 破, 漏, 瓶子, 瓶, 按压, 泵头, 密封, 盖子, 挤, 外盒, 瓶身]
+      ja: [パッケ, 容器, 漏れ, 割れ, ポンプ, 中身, フタ, チューブ]
+      de: [Verpackung, undicht, kaputt, beschädigt, Flasche, Pumpe, Deckel, Tube, ausgetreten, ausgelaufen]
+      fr: [emballage, fuit, fuir, fuite, cassé, cassée, endommagé, endommagée, flacon, pompe, bouchon, tube]
+      es: [empaque, embalaje, derram, =roto, =rotos, =rota, =rotas, dañad, frasco, bomba, tapa, tubo, sello]
+      vi: [bao bì, đóng gói, vỡ, hở, rò, chai, nắp, ống, tuýp]
+    negation:
+      zh: [不漏, 没有漏, 没漏, 没有破损, 没破损, 无破损, 完好无损, 包装完好, 没有破]
+      ja: [漏れない, 割れない]
+      en: [no leak, doesn't leak, didn't leak, not broken, not damaged]
+      de: [nicht undicht, nicht kaputt, nicht beschädigt]
+      fr: [pas cassé, pas endommagé, non endommagé, sans fuite, ne fuit pas]
+      es: [no está roto, no viene roto, no derrama]
+  shipping_delivery:
+    zh: 物流到货
+    keywords:
+      en: [delivery, delivered, shipping, shipment, shipped, arrived, arrive, arrives, never came, never received, courier, tracking, fast delivery, arrived late]
+      zh: [物流, 到货, 发货, 快递, 收到, 配送, 送来, 几天到]
+      ja: [配送, 配達, 届き, 届か, 届い, 発送, 送料, 到着]
+      de: [Lieferung, geliefert, Lieferzeit, Versand, angekommen, Verspätung, nie angekommen, Paket]
+      fr: [livraison, livré, livrée, expédition, colis, reçu, reçue, jamais reç, délai]
+      es: [entrega, envío, enviado, recibí, recibido, paquete, nunca lleg, lleg, demora]
+      vi: [giao hàng, vận chuyển, nhận được, chuyển phát, giao chậm]
+  size_quantity:
+    zh: 容量规格
+    keywords:
+      en: [size, small, tiny, huge, quantity, amount, =volume, =volumes, contents, =ml, ounces, travel size]
+      zh: [容量, 规格, 大小, 分量, 量足, 量少, 毫升, 多大, 小样]
+      ja: [容量, サイズ, 大きさ, 大きい, 小さい, 量が少, 量が多]
+      de: [Größe, Menge, =Inhalt, Inhaltsmenge, Volumen, zu klein, zu groß, groß genug, zu wenig]
+      fr: [taille, quantité, contenance, volume, contenu, trop petit, trop petite]
+      es: [tamaño, cantidad, contenido, volumen, muy poco, poco producto]
+      vi: [dung tích, kích thước, số lượng, thể tích]
+  quality:
+    zh: 质量做工
+    keywords:
+      en: [quality, well made, well-made, poorly made, sturdy, solid, flimsy, cheaply made, cheap plastic, defect, defective, faulty, material, materials, craftsmanship]
+      zh: [质量, 做工, 品质, 材质, 次品, 瑕疵, 粗糙, 结实, 扎实, 塑料感]
+      ja: [品質, 作り, 粗い, 丈夫, 安っぽ, 素材, 材質, 不具合, 欠陥]
+      de: [Qualität, Verarbeitung, wertig, robust, billig verarbeitet, Qualitätsmangel, Material, mangelhaft]
+      fr: [qualité, fabrication, solide, robuste, bas de gamme, fragile, matière, matériaux, finition, finitions, défaut]
+      es: [calidad, fabricación, sólid, frágil, material, materiales, acabado, defectuos, defecto, mal hecho]
+      vi: [chất lượng, làm chắc, rất chắc, mỏng manh, dễ hỏng, chất liệu, nguyên liệu]
+  authenticity:
+    zh: 真假与保质期
+    keywords:
+      en: [counterfeit, knockoff, knock-off, expired, expiry, expiration, genuine, authentic, not authentic, is a fake, it's fake, fake product, fake item, fake version, received a fake]
+      zh: [假货, 正品, 真假, 过期, 生产日期, 批次, 是真的, 是不是正品]
+      ja: [偽物, 本物, 正規品, 消費期限, 使用期限, 期限]
+      de: [Fälschung, gefälscht, Original, abgelaufen, Mindesthaltbarkeitsdatum]  # nicht "echt": meist das Adverb "wirklich"
+      fr: [contrefaçon, contrefait, faux, fausse, original, originale, authentique, périmé, périmée, date de péremption]
+      es: [fals, original, vencid, caducidad, auténtic]
+      vi: [hàng giả, hàng thật, chính hãng, hết hạn, hạn sử dụng, giả mạo]
+  customer_service:
+    zh: 客服与退换
+    keywords:
+      en: [customer service, return, returns, returned, refund, refunds, refunded, replacement, seller, warranty, contact, contacted, money back]
+      zh: [客服, 退货, 退款, 换货, 卖家, 售后, 联系, 补发, 赔偿]
+      ja: [カスタマー, 返品, 返金, 交換, サポート, 販売者, 問い合わせ, 保証]
+      de: [Kundenservice, Rückgabe, Rückerstattung, Ersatz, Verkäufer, Garantie, Kontakt]
+      fr: [service client, retour, retours, remboursement, remboursé, remboursée, vendeur, garantie, contacté]
+      es: [servicio al cliente, devoluci, reembols, vendedor, garantía, contacto]
+      vi: [dịch vụ khách hàng, hoàn tiền, đổi trả, hoàn trả, người bán, bảo hành, liên hệ, hỗ trợ]
+  longevity:
+    zh: 持久耐用
+    keywords:
+      en: [lasts, lasted, lasting, durable, durability, longevity, wears off, stopped working, broke after, still working, after a week, after a month]
+      zh: [持久, 耐用, 不持久, 用了没几天, 没几天, 坏了, 耐操, 掉色]
+      ja: [長持ち, 持つ, 続く, 続き, すぐに壊れ, すぐ壊れ]
+      de: [haltbar, hält lange, langlebig, Haltbarkeit, nach kurzer Zeit, nach zwei Wochen, nach einem Monat, kaputt gegangen, hält nicht]
+      fr: [dure, durent, tenue, résistant, résistante, durable, ne dure pas, après quelques jours, après deux semaines, a cassé]
+      es: [=dura, =duran, duración, durader, resiste, no dura, deja de funcionar, a la semana, al mes, se rompió]
+      vi: [bền, được lâu, dùng lâu, nhanh hỏng, hỏng sau, trôi]
+  appearance_design:
+    zh: 外观设计
+    keywords:
+      en: [looks, the look, look of, how it look, design, designed, color, colors, colour, colours, beautiful, cute, stylish, elegant, gorgeous]
+      zh: [外观, 颜值, 好看, 精致, 颜色, 设计, 漂亮, 高级感, 时尚]
+      ja: [見た目, デザイン, 色は, 色が, 色合, カラー, 発色, 可愛い, かわい, 綺麗, きれい, 高級感]
+      de: [Aussehen, Design, Farbe, Farben, sieht gut aus, hübsch, elegant, stylisch, Optik]
+      fr: [apparence, design, couleur, couleurs, joli, =beau, =beaux, =belle, =belles, élégant, élégante, mignon, mignonne]
+      es: [aspecto, diseño, color, colores, bonito, bonita, lindo, linda, elegante, precioso, preciosa]
+      vi: [ngoại hình, mẫu mã, đẹp, thiết kế, xinh, sang trọng, kiểu dáng, màu sắc]
+
+# 分发渠道。平台的字数和标签数量是公开的常见上限，平台会调整，以各平台后台的现行规则为准。
+# local_notes 是经验提示，不是从数据里得出的结论。
+channels:
+  platforms:
+    amazon_listing:
+      name: 亚马逊商品页
+      kind: listing
+      title_max_chars: 75
+      highlights_max_chars: 125
+      bullets: 5
+      bullet_max_chars: 250
+      note: 亚马逊从 2026-07-27 起把非媒介类商品的标题限制在 75 字符以内（含空格），标题只写"是什么"；原来放在标题里的卖点改放到新增的 125 字符"商品亮点"里，五点描述每点建议不超过 250 字符。以 Seller Central 当期的品类风格指南为准。
+    tiktok:
+      name: TikTok
+      kind: short_video
+      caption_max_chars: 2200
+      hashtags: {min: 3, max: 6}
+      note: 标签宜少而准；部分区域已放宽文案长度。
+    instagram:
+      name: Instagram
+      kind: image_or_reels
+      caption_max_chars: 2200
+      hashtags: {min: 5, max: 15}
+      note: 平台允许的标签上限更高，但过多会显得像垃圾内容。
+    youtube_shorts:
+      name: YouTube Shorts
+      kind: short_video
+      title_max_chars: 100
+      hashtags: {min: 2, max: 5}
+    x:
+      name: X（Twitter）
+      kind: post
+      text_max_chars: 280
+      hashtags: {min: 1, max: 3}
+      note: 280 字符是标准账号的上限，付费账号可以更长。
+  markets:
+    JP:
+      platforms: [amazon_listing, instagram, x, tiktok, youtube_shorts]
+      local_notes:
+        - 日语文案要区分敬体（です・ます）和简体；商品页和品牌官方账号通常用敬体。
+    DE:
+      platforms: [amazon_listing, instagram, youtube_shorts, tiktok, x]
+      local_notes:
+        - 德语文案要选定称谓：正式的 Sie 或非正式的 du，品牌官方渠道多用 Sie。
+        - 德国对比较广告和健康功效宣称的审查较严，量化表述要留证据。
+    FR:
+      platforms: [amazon_listing, instagram, tiktok, youtube_shorts, x]
+      local_notes:
+        - 法语文案要选定称谓：vous 或 tu，品牌官方渠道多用 vous。
+    ES:
+      platforms: [amazon_listing, instagram, tiktok, youtube_shorts, x]
+      local_notes:
+        - 西班牙语在不同地区用词差异大，按目标站点选择用词。
+    US:
+      platforms: [amazon_listing, tiktok, instagram, youtube_shorts, x]
+      local_notes:
+        - 美国对"治愈""治疗"类表述按药品宣称管理，健康与美妆文案尤其注意。
+    VN:
+      platforms: [tiktok, instagram, facebook_page, shopee, lazada, tiki]
+      local_notes:
+        - 越南语的声调符号必须完整保留，缺失会改变词义。
+  # 上面 markets 里出现但没有在 platforms 里定义的渠道，只列名字。
+  extra_channels:
+    facebook_page: {name: Facebook 主页, kind: page}
+    shopee: {name: Shopee, kind: marketplace}
+    lazada: {name: Lazada, kind: marketplace}
+    tiki: {name: Tiki, kind: marketplace}
+
+# 把洞察带回知乎的想法草稿用的两句模板。
+idea_title: "{market}消费者买{subject}时在意什么：和中国卖家讲的差在哪"
+idea_source: "数据是亚马逊上 {rows} 条{market}评论与{sender}的对比，由「Ocean go」从评论里检出，每一条都能点回原话。"
+
+audience_focus:
+  - id: JP-serum
+    market: JP
+    category: beauty
+    language: ja
+    label: 日本站面部精华
+    source: amazon
+    source_label: MARC 日语美妆历史评论
+    product: '精华|美容液|セラム|facial serum'
+    product_exclude: '护发|头皮|睫毛|指甲|唇部|まつ毛|ネイル|頭皮'
+    match: '美容液|(?:フェイス|フェイシャル|保湿|美容)セラム'
+    exclude: '(?:(?:まつ[毛げ]|マツ[毛ゲ]|睫毛|ネイル|爪|頭皮|ヘア[ー]?|髪|リップ|育毛|眉毛)[^。！？]{0,20}(?:美容液|セラム)|(?:美容液|セラム)[^。！？]{0,10}(?:まつ育|まつ毛|まつげ)|美容液(?:ヒタヒタ|を含んだ)|美容液の量[^。！？]{0,30}顔に貼)'
+    aspects:
+      - {aspect: texture_feel, label: 质地与肤感, action: 建议用涂开实拍展示已核实的质地, question: 这款精华是水状还是凝露？有可交付的实拍吗？, keywords: [さらさら, さらっと, とろみ, ベタつ, ベタ付, べたつ, なじみ, 馴染み]}
+      - {aspect: scent, label: 气味与香味, action: 在详情页交代已核实的气味信息, question: 这款精华有没有香味？是否有配方资料或感官说明？}
+      - {aspect: price, label: 价格与性价比, action: 用已核实的规格和售价帮助买家比较, question: 这款精华的容量和日本站实际售价是多少？, keywords: [円, コスパ]}
+
+examples:
+  - label: 日本站精华上新
+    task: "我在为日本站准备面部精华上新，原文案「烟酰胺面部精华 30 mL，7 天见效，销量第一」。哪些日语用户反馈能帮我选卖点？请整理 Amazon 商品页和 Instagram Reels 的发布素材。"
+    market: JP
+    category: beauty
+    product_text: "烟酰胺面部精华 30 mL，7 天见效，销量第一"
+    product_facts: |-
+      商品名称：烟酰胺面部精华
+      容量：30 mL
+  - {label: 越南美妆, task: "想把国货护肤品卖到越南，越南消费者在意什么？平台和物流怎么选？"}
+  - {label: 德国耳机, task: "德国站卖蓝牙耳机，文案「降噪蓝牙耳机，续航 40 小时，全网最强音质」，德国的退货和认证要注意什么？"}
+  - {label: 美国家居, task: "美国市场的家居收纳用品，用户最常抱怨什么，详情页该怎么写？"}

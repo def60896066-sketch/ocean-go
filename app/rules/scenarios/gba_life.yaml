@@ -1,0 +1,362 @@
+# 场景包：迎客（粤港澳双城生活）。对应官方赛道里的"粤港澳双城生活"和"跨境协作"。
+#
+# 发信方是深圳、珠海等湾区城市的商家，收信方是北上消费的港澳顾客。
+# 收信方一侧没有评论库，用全网搜索取繁体和粤语的公开内容（讨论区、媒体、攻略）；发信方一侧是知乎。
+# 这个场景是薄的：证明引擎能迁移，不求做透。词典只写了简体和繁体粤语用词。
+id: gba_life
+verb: 迎客
+name: 迎客：粤港澳双城生活
+official: 粤港澳双城生活
+sender: 深圳、珠海等湾区城市的商家
+receiver: 港澳顾客
+reader: 湾区面向港澳顾客的商家
+subject_label: 行业
+card_name: 在意点错位卡
+copy_label: 推广文案
+copy_step_title: 改推广文案
+sender_side_label: 内地商家
+receiver_template: "{market}顾客"
+artifact: post                      # 小红书、Instagram 等平台的推广帖，输出繁体中文
+receiver_language: yue              # 收信方一侧文本的语言记作粤语：繁体字加粤语用词
+output_language: yue
+
+# 从一句话里认出这个场景。
+trigger_words: [港客, 港人, 香港, 港澳, 澳门, 澳門, 澳客, 港漂, 北上, 双城, 粤语, 繁体, 港币, 港版]
+
+default_market: HK
+default_subject: dental
+default_question: "做{market}顾客生意，宣传和收费上要注意什么？"
+
+# words 用来从一句话里认出市场；local 是收信方自己的写法（用在繁体查询词里）；place 是发信方所在城市。
+markets:
+  HK: {words: [香港, 港客, 港人, 港币, 港版, 港澳, hong kong], local: 香港, place: 深圳}
+  MO: {words: [澳门, 澳門, 澳客, 港澳], local: 澳門, place: 珠海}
+web_markets: [HK, MO]               # 这个场景的收信方一侧全部来自全网搜索
+
+# 收信方一侧怎么取才是港澳顾客自己的声音（四条规则都在 app/zhihu_voice.py 里对搜回来的页面执行，不传给接口）：
+#   receiver_hosts       哪些站点的页面算"本地站点"。按主机名后缀匹配（tkww.hk 也匹配 www.tkww.hk）。
+#                        本地站点凑够 60 条就只用它们；不够就用全部繁体页面，并在结果里写明"本地站点只找到 N 条，已放宽到全网"。
+#                        下面是 2026-12-02 用 host== 逐个核实过、确实在这个全网搜索索引里的港澳站点。
+#                        连登（lihkg.com）、discuss.com.hk、Uwants、高登、HK01、经济日报、立场新闻、星岛、OpenRice、小红书
+#                        都不在索引里，写进去也搜不到；所以这里面的港媒偏大公文汇一系，顾客在论坛上的原话这个索引拿不到。
+#                        不再作为接口的 Filter 下发：接口的 host== 按完整主机名精确匹配（带 www 的和裸域名是两个），
+#                        带过滤条件的调用连打第 4 次就会被限频。
+#   receiver_since_days  只计入这个天数内发布的页面（按结果的 EditTime 判断）；没有发布时间的页面无法证明自己够新，也不计入。
+#                        港人北上消费是 2023 年以后的现象，更早的页面说的不是同一件事。
+#   receiver_script      只计入繁体页面。内地的简体页面也在讲港澳顾客，但那是别人在讲，不是他们在讲。
+#   （固定规则）知乎页面一律不计入收信方一侧：知乎是发信方一侧的来源，而且深圳的诊所在知乎上也写繁体推广文。
+receiver_hosts: [tkww.hk, takungpao.com.hk, wenweipo.com, weekendhk.com, sundaykiss.com, mytvsuper.com, hkcd.com.hk, bowtie.com.hk, moneyhero.com.hk, exmoo.com]
+receiver_since_days: 1095
+receiver_script: traditional
+
+# 行业，按北上消费里常见的品类列。name_local 是繁体写法，用在收信方的查询词里。
+subjects:
+  dental: {name: 牙科诊所, name_local: 牙科, words: [牙科, 牙医, 种植牙, 牙齿, 口腔, 洗牙, 矫正, 补牙]}
+  medical_beauty: {name: 医美与美容, name_local: 醫美美容, words: [医美, 医学美容, 美容院, 美容, 皮肤管理, 祛斑, 光子, 热玛吉, 水光]}
+  food: {name: 餐饮, name_local: 餐廳, words: [餐饮, 餐厅, 饭店, 美食, 火锅, 烧烤, 茶餐厅, 咖啡, 面包, 烘焙, 海鲜, 小吃]}
+  hair_spa: {name: 美发与按摩, name_local: 美髮按摩, words: [美发, 理发, 发型, 头皮, 按摩, 推拿, spa, 水疗, 足浴, 美甲]}
+  retail: {name: 商场与零售, name_local: 商場購物, words: [商场, 购物, 零售, 超市, 山姆, costco, 奥莱, 折扣店, 便利店, 药妆, 万象城]}
+  eyewear: {name: 眼科与配镜, name_local: 配鏡驗眼, words: [眼科, 配镜, 眼镜, 验眼, 验光, 近视, 隐形眼镜, 镜片]}
+  tourism: {name: 文旅与住宿, name_local: 旅遊住宿, words: [旅游, 景区, 民宿, 酒店, 门票, 温泉, 度假, 游玩]}
+  car: {name: 汽车服务, name_local: 汽車服務, words: [洗车, 保养, 加油, 充电, 汽车美容, 维修, 停车, 港车]}
+
+queries:
+  # 发信方一侧（知乎站内）：内地这边怎么看北上消费的港澳顾客。
+  sender:
+    - "{market}人 北上 {place} {subject}"
+    - "{place} {subject} {market}客 生意"
+    - "{market}游客 内地 {subject} 消费"
+    - "{place} 做{market}人生意"
+    - "{market}人 内地消费 注意什么"
+    - "{place} {subject} {market}顾客"
+  # 收信方一侧（全网搜索，繁体）：港澳顾客一侧在讲什么。
+  # 每个行业能收回多少条差很多。2026-12-02 走正式流程（繁体、非知乎、近三年三条都生效，不重复）的可用条数：
+  #   香港顾客：餐饮 42（其中本地港媒 13）、商场零售 35（5）、文旅 30（0）、医美 8、美发按摩 8、牙科 3
+  #   澳门顾客：餐饮 36（6）、商场零售 35（4）、牙科 2
+  #   30 条才出错位卡，所以餐饮、零售、文旅有卡，医美、美发、牙科没有，报告如实写明。
+  #   牙科的繁体内容多数是深圳诊所在知乎上的推广文，按规则不算顾客一侧；default 之外的那几张表是按实测加减的写法。
+  receiver:
+    default:
+      - "{market_local}人 北上 {place} {subject_local} 心得"
+      - "{place} {subject_local} {market_local}人 推介"
+      - "北上消費 {subject_local} 好唔好"
+      - "{place} {subject_local} 收費 價錢 攻略"
+      - "{market_local}人 {place} {subject_local} 中伏"
+      - "{place} {subject_local} 注意事項"
+    food:
+      - "{market_local}人 北上 {place} {subject_local} 心得"
+      - "{place} {subject_local} {market_local}人 推介"
+      - "北上消費 {subject_local} 好唔好"
+      - "{place} {subject_local} 收費 價錢 攻略"
+      - "{market_local}人 {place} {subject_local} 中伏"
+      - "{market_local}人 {place} 食飯 推介"
+    retail:
+      - "{place} {subject_local} {market_local}人 推介"
+      - "北上消費 {subject_local} 好唔好"
+      - "{place} {subject_local} 收費 價錢 攻略"
+      - "{market_local}人 {place} {subject_local} 中伏"
+      - "{market_local}人 {place} 購物 好去處 推介"
+      - "{market_local} {place} 一日遊 購物 攻略"
+    medical_beauty:
+      - "{place} {subject_local} {market_local}人 推介"
+      - "{market_local}人 {place} {subject_local} 中伏"
+      - "{market_local}人 {place} 醫美 體驗"
+      - "{market_local}人 北上 美容 按摩 推介"
+      - "{place} 醫美 {market_local}人 價錢"
+    hair_spa:
+      - "{place} {subject_local} {market_local}人 推介"
+      - "北上消費 {subject_local} 好唔好"
+      - "{market_local}人 {place} {subject_local} 中伏"
+      - "{market_local}人 北上 美容 按摩 推介"
+      - "{place} 美髮 {market_local}人 推介"
+    dental:
+      - "{market_local}人 北上 {place} {subject_local} 心得"
+      - "{place} 種牙 {market_local}人 收費"
+      - "內地 睇牙 {market_local}人 經驗"
+      - "大灣區 牙科 {market_local}人 推介"
+      - "{market_local}人 內地 睇牙 好唔好"
+      - "{place} 牙醫 {market_local}人 分享"
+    tourism:
+      - "{market_local}人 北上 {place} {subject_local} 心得"
+      - "{market_local}人北上 一日遊 {place}景點"
+      - "{place} {subject_local} {market_local}人 推介"
+      - "{market_local} {place} 一日遊 攻略"
+      - "{market_local}人 {place} {subject_local} 中伏"
+  # 问过来人：做过港澳顾客生意的商家怎么说。
+  veterans:
+    - "{market}顾客 生意 怎么做 {subject}"
+    - "做{market}客人生意 经验 {place}"
+    - "{place} {subject} 港客 经验"
+  # 问题推荐的主题词（分发辅助里"知乎上可以回答的问题"）。只用领域词，理由见 ecommerce.yaml。
+  # 2026-12-02 实测：推荐器里几乎没有"怎么做港客生意"的问题；"香港人 北上"能推荐出零星几个港人北上的讨论。
+  topic: "{market_local}人 北上"
+
+# 维度词典 v1。zh 是简体（发信方一侧、商家的文案）；yue 是繁体加粤语用词（收信方一侧）。
+# v1（2026-12-01）：问题类维度（隐形收费、硬销、排队、卫生、添加剂）加 negation 块，收「否定问题 = 夸奖」的短语，如 唔使排隊、冇硬銷；
+#   底线同 ecommerce.yaml：只收否定式短语；「冇人理」「唔新鮮」这类本身是抱怨的否定绝不收。
+# 含汉字的关键词按子串匹配，所以单个泛字（"平""新""抵"）不要收，收词组。匹配约定见 ecommerce.yaml 的词典注释。
+lexicon_version: v1
+lexicon:
+  price_value:
+    zh: 价格与性价比
+    keywords:
+      zh: [价格, 价钱, 便宜, 划算, 性价比, 收费, 特价, 优惠, 折扣, 隐形收费, 乱收费, 太贵, 偏贵]
+      yue: [價錢, 價格, 價位, 便宜, 抵買, 抵食, 抵玩, 化算, 性價比, 收費, 折扣, 優惠, 隱形收費, 亂收費, 太貴, 好貴, 唔貴]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [没有隐形收费, 无隐形收费, 不乱收费, 不会乱收费]
+      yue: [冇隱形收費, 無隱形收費, 唔會亂收費, 冇亂收費, 不設隱形收費]
+  service_attitude:
+    zh: 服务态度
+    keywords:
+      zh: [服务态度, 态度, 热情, 冷淡, 服务好, 服务差, 耐心, 推销, 硬销, 强制消费, 客服, 贴心, 周到]
+      yue: [服務態度, 態度, 熱情, 冷淡, 有禮, 好服務, 服務差, 耐心, 推銷, 硬銷, 強迫消費, 客服, 貼心, 周到]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [不推销, 不会推销, 不硬销, 无强制消费, 不强制消费]
+      yue: [唔會推銷, 冇推銷, 唔推銷, 唔會硬銷, 冇硬銷, 唔硬銷, 冇強迫消費, 唔會強迫消費]
+  queue_wait:
+    zh: 排队与等候
+    keywords:
+      zh: [排队, 等候, 等位, 等太久, 人太多, 等待时间, 取号, 叫号, 排长队]
+      yue: [排隊, 等候, 等位, 等好耐, 等太耐, 人多, 等候時間, 籌號, 取籌, 排長龍, 迫人, 人山人海]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [不用排队, 无需排队, 免排队, 不用等位, 不用等候]
+      yue: [唔使排隊, 唔駛排隊, 免排隊, 唔使等位, 唔駛等位, 唔使等]
+  booking:
+    zh: 预约与流程
+    keywords:
+      zh: [预约, 预订, 网上预约, 小程序, 电话预约, 流程, 登记表, 手续, 即场, walk-in]
+      yue: [預約, 預訂, 網上預約, 小程序, 電話預約, 流程, 登記表, 手續, 即場, walk-in]
+  border_transport:
+    zh: 过关与交通
+    keywords:
+      zh: [过关, 通关, 口岸, 高铁, 地铁, 福田口岸, 罗湖, 深圳湾, 拱北, 港珠澳, 横琴, 交通, 接驳, 巴士, 打车, 网约车, 停车, 港车北上]
+      yue: [過關, 通關, 口岸, 高鐵, 地鐵, 港鐵, 福田口岸, 羅湖, 深圳灣, 拱北, 港珠澳大橋, 橫琴, 交通, 接駁, 巴士, 的士, 網約車, 停車, 泊車, 港車北上, 過境]
+  payment:
+    zh: 支付方式
+    keywords:
+      zh: [支付, 八达通, 港币, 人民币, 现金, 汇率, 兑换, 转数快, 刷卡, 信用卡, 港纸]
+      yue: [支付, 八達通, 轉數快, 港紙, 港幣, 人民幣, 現金, 匯率, 兌換, 刷卡, 碌卡, 信用卡, 銀聯, alipayhk, wechat pay hk]
+  language_comm:
+    zh: 沟通语言
+    keywords:
+      zh: [粤语, 普通话, 英语, 沟通, 语言, 听不懂, 交流, 口音, 语言不通]
+      yue: [廣東話, 粵語, 普通話, 英語, 溝通, 語言, 聽唔明, 唔識講, 雞同鴨講, 交流, 口音, 語言不通]
+  credential:
+    zh: 资质与保障
+    keywords:
+      zh: [资质, 资格, 认证, 认可, 执照, 牌照, 医师资格, 正规, 监管, 保障, 保险, 责任, 维权, 投诉, 资历, 透明, 正牌, 持牌]
+      yue: [資質, 資格, 認證, 認可, 牌照, 醫生資格, 正規, 監管, 保障, 保險, 責任, 維權, 投訴, 資歷, 註冊, 透明, 正牌, 持牌]
+  authenticity:
+    zh: 正品与来源
+    keywords:
+      zh: [正品, 水货, 假货, 来源, 进口, 假冒, 仿品, 真假, 批号, 有效期, 正货, 原装]
+      yue: [正品, 正貨, 水貨, 假貨, 冒牌, 仿品, 真假, 批號, 有效期, 平行進口, 原裝, 來源]
+  aftercare:
+    zh: 售后与跟进
+    keywords:
+      zh: [售后, 跟进, 复诊, 复查, 保修, 退款, 后续, 回访, 保证, 不满意, 无效, 售后保障]
+      yue: [售後, 跟進, 覆診, 覆查, 保用, 保養, 退款, 售後服務, 後續, 回訪, 保證, 無效, 售後保障]
+  environment:
+    zh: 环境与卫生
+    keywords:
+      zh: [环境, 装修, 卫生, 干净, 整洁, 脏, 设施, 舒适, 面积, 宽敞, 灯光, 音乐]
+      yue: [環境, 裝修, 衞生, 衛生, 乾淨, 整潔, 髒, 設施, 舒適, 面積, 寬敞, 迫挾, 燈光, 音樂]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [不脏]
+      yue: [唔髒]
+  quality_effect:
+    zh: 质量与效果
+    keywords:
+      zh: [质量, 效果, 手艺, 技术, 专业, 材料, 用料, 做工, 口味, 味道, 好吃, 好用, 耐用]
+      yue: [質素, 質量, 效果, 手藝, 技術, 專業, 材料, 用料, 做工, 口味, 味道, 好味, 好食, 好用, 耐用]
+  food_safety:
+    zh: 食品与安全
+    keywords:
+      zh: [食品安全, 食安, 新鲜, 过期, 变质, 添加剂, 过敏原, 拉肚子, 食物中毒]
+      yue: [食物安全, 食安, 新鮮, 過期, 變質, 添加劑, 過敏原, 屙嘔, 食物中毒]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [无添加剂, 不含添加剂, 零添加剂, 不会拉肚子]
+      yue: [冇添加劑, 無添加劑, 唔含添加劑]
+
+# 渠道。字数是常见的发布上限，以发布页提示为准；local_notes 是经验提示，不是从数据里得出的结论。
+channels:
+  platforms:
+    xiaohongshu:
+      name: 小红书
+      kind: note
+      title_max_chars: 20
+      body_max_chars: 1000
+      hashtags: {min: 1, max: 10}
+      no_contact: true   # 发布前检查：稿子里出现联系方式或站外引导时提示去掉
+      note: 标题 20 字、正文 1000 字是常见的发布上限，以发布页提示为准。小红书在港澳用户中很流行。它严禁在内容里引导加联系方式、去别的平台（最严永久封号），发小红书的版本不要留电话、WhatsApp、二维码。
+    instagram:
+      name: Instagram
+      kind: image_or_reels
+      caption_max_chars: 2200
+      hashtags: {min: 5, max: 15}
+      note: 香港用户的主力社媒之一。
+    facebook_page:
+      name: Facebook 专页
+      kind: page
+      note: 香港用户习惯在 Facebook 看商家资讯和活动。
+    openrice:
+      name: OpenRice（开饭喇）
+      kind: guide
+      note: 港人找餐厅和看食评的常用平台，餐饮类要维护店铺资料、菜单和优惠。
+    google_business:
+      name: Google 商家资料
+      kind: listing
+      note: 港人惯用 Google 地图找店和看评价，地址、营业时间、电话和繁体店名要填全。
+  markets:
+    HK:
+      platforms: [xiaohongshu, instagram, facebook_page, openrice, google_business]
+      local_notes:
+        - "港客习惯繁体和粤语口语；标题、收费和优惠写清楚，避免内地网络用语和拼音缩写。"
+        - "预约方式、收费、港币或移动支付能不能用，是港客最常先问的，文案里直接写明白。"
+        - "香港对医疗、美容类广告有法例限制，疗效保证类表述不要写，发布前人工复核。"
+    MO:
+      platforms: [xiaohongshu, instagram, facebook_page, google_business]
+      local_notes:
+        - "澳门顾客同样习惯繁体和粤语口语；拱北、横琴口岸的交通便利可以写进文案。"
+        - "规范库里没有澳门的条目，文化提示这一项会显示未发现依据。"
+  extra_channels: {}
+
+# 在共用的宣称规则之外，这个场景要加的规则。命中只是提示，不等于违规。
+extra_claims:
+  - id: treatment_guarantee
+    title: 疗效保证类表述
+    severity: high
+    note:
+      default: 医疗、医美、口腔类服务对疗效的保证性表述，内地和香港都有专门限制；没有依据不要写，发布前人工复核。
+    patterns:
+      zh: [包治, 根治, 保证治好, 保证效果, 无痛, 无风险, 无任何副作用, 100%成功, 永久, 一次见效, 终身不坏]
+      en: [guaranteed results, painless, risk-free, "100% success", permanent results]
+  - id: origin_credential
+    title: 来源与资质类表述
+    severity: medium
+    note:
+      default: 进口、原装、官方授权、主治医师、院长亲诊这类表述，要有可核验的证明材料。
+    patterns:
+      zh: [进口, 原装, 原厂, 官方授权, 正品保障, 主治医师, 主任医师, 三甲, 院长亲诊, 专家亲诊]
+      en: [imported, officially authorized, certified specialist]
+
+# 用语提示：文案里港澳顾客未必适用的说法。经验提示，不是从数据里得出的结论，也不是规定；命中后由人判断要不要改。
+copy_notes:
+  - id: mainland_platform
+    title: 内地平台
+    severity: note
+    note: 这是内地平台。港澳顾客要用，多半需要内地手机号或专门的支付方式；文案里最好同时写明电话、WhatsApp、OpenRice、Instagram 这类他们直接能用的渠道。
+    patterns:
+      zh: [美团, 大众点评, 抖音团购, 饿了么, 拼多多, 58同城]
+  - id: mainland_id
+    title: 内地证件和手机号
+    severity: note
+    note: 港澳顾客持的是回乡证或港澳居民居住证，手机号多是香港、澳门的号码。写清楚接受哪些证件、要不要内地手机号。
+    patterns:
+      zh: [身份证, 实名认证, 内地手机号, 大陆手机号, 国内手机号]
+  - id: mainland_medical
+    title: 内地医保
+    severity: note
+    note: 港澳顾客不适用内地医保。如果接受香港的保险，或者能开具他们理赔用的单据，写明白；以机构的实际规定为准。
+    patterns:
+      zh: [医保, 社保]
+  - id: mainland_receipt
+    title: 发票
+    severity: note
+    note: 内地的税务发票，港澳顾客多半用不上，他们更常要收据。写明提供哪种单据。
+    patterns:
+      zh: [开发票, 发票]
+  - id: mainland_booking
+    title: 内地预约渠道
+    severity: note
+    note: 港澳顾客未必有内地的微信账号或小程序。同时给出电话、WhatsApp 或网页预约。
+    patterns:
+      zh: [微信预约, 小程序预约, 公众号预约, 公众号, 小程序]
+  - id: currency
+    title: 币种
+    severity: note
+    note: 写明收不收港币，能不能用支付宝香港、微信支付香港版或八达通。
+    patterns:
+      zh: [人民币, 不收港币, 只收人民币]
+  - id: hong_kong_wording
+    title: 港式说法
+    severity: note
+    note: 香港的日常说法不同：打车说 call 车、截的士；买单、结账说埋单；出租车说的士；公交车说巴士；视频说影片；短信说短讯。
+    patterns:
+      zh: [打车, 买单, 结账, 出租车, 公交车, 视频, 短信]
+
+# 生成稿的用词建议：模型写出这些说法时，附上香港日常的讲法。只是建议，不影响草稿是否通过校验。
+output_wording:
+  - {term: 打車, suggest: call 車、截的士}
+  - {term: 買單, suggest: 埋單}
+  - {term: 結賬, suggest: 埋單}
+  - {term: 出租車, suggest: 的士}
+  - {term: 公交車, suggest: 巴士}
+  - {term: 視頻, suggest: 影片}
+  - {term: 短信, suggest: 短訊}
+  - {term: 信息, suggest: 資訊、消息}
+  - {term: 充值, suggest: 增值}
+  - {term: 快遞, suggest: 速遞}
+  - {term: 衛生間, suggest: 洗手間}
+  - {term: 質量, suggest: 質素（说服务或作品的水平时）}
+
+idea_title: "{market}顾客北上{place}消费时在意什么：和内地商家讲的差在哪"
+idea_source: "数据是全网搜索到的 {rows} 条{market}公开内容与知乎站内讨论的对比，由「Ocean go」按词典检出，每一条都能点回原文。"
+
+limitations:
+  - "收信方一侧来自全网搜索到的繁体公开内容：这个搜索索引里有的是港媒报道、旅游攻略和深圳机构的繁体推广页，港澳顾客在连登、OpenRice、小红书上的讨论不在索引里。它反映的是港媒和攻略在讲什么，不是顾客自己的评论，也不代表全部港澳顾客。"
+  - "港澳本地站点的页面不够 60 条时会放宽到全部繁体页面（含 Trip.com 这类平台的攻略），结果里会写明。"
+  - "粤语没有情感模型，收信方一侧只算提及结构，不算负面占比。"
+  - "维度词典是 v1，只覆盖简体和繁体粤语用词，没有在真实的顾客评论上核对过。"
+  - "规范库有香港的条目，没有澳门的条目。"
+
+# 例示按演示顺序排：第一个是人物卡按钮直接跑的那个。餐饮排第一，因为它的顾客一侧建得起来（错位卡、推广稿
+# 都有）；牙科排第二，它的顾客一侧在这个搜索索引里建不起来（繁体内容多是深圳诊所的推广文），但宣称风险和
+# 用语提示照样有效。2026-12-02 对调了餐饮和牙科的顺序。
+examples:
+  - label: 深圳餐饮 · 港客
+    task: "深圳的餐厅想做港人生意，文案「地道粤菜，人均 60，美团团购更优惠」，发小红书和 Instagram 要注意什么？"
+  - label: 深圳牙科 · 港客
+    task: "我在深圳开牙科诊所，想吸引港客，文案「进口种植牙 2980 元一颗，无痛微创，院长亲诊，微信预约」，香港顾客最在意什么？"
+  - label: 珠海商场 · 澳门顾客
+    task: "珠海的商场想做澳门顾客的生意，文案「新开业全场 5 折，扫码领券」，澳门顾客在意什么？"

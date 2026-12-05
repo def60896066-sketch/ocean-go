@@ -1,0 +1,64 @@
+/* Main-path results: reviewer choices above publication-ready handoff fields. */
+#release-workflow { display: grid; gap: 16px; }
+.release-step { padding: clamp(16px, 2vw, 24px); border-radius: 23px; scroll-margin-top: calc(var(--chrome-h) + 20px); }
+.release-step-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.release-step-head h2 { margin: 0; font-size: clamp(20px, 1.7vw, 24px); line-height: 1.3; font-weight: 650; color: var(--navy-900); }
+.release-step-head p { margin: 5px 0 0; color: var(--text-muted); line-height: 1.5; }
+.release-help { margin: 12px 0; color: var(--text-muted); font-size: 12.5px; line-height: 1.55; }
+.release-scope-pill { margin-top: 2px; background: #e9f0f8; color: var(--steel-deep); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; }
+.release-findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr)); gap: 10px; }
+.release-finding { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; background: #f8fafc; border: 1px solid var(--line); border-radius: 13px; padding: 12px; }
+.release-finding:has(input:checked) { background: #edf4fc; border-color: #6d8ab4; box-shadow: inset 0 0 0 1px #6d8ab4; }
+.release-finding label { display: flex; align-items: center; width: 100%; gap: 7px; color: var(--navy-900); cursor: pointer; }
+.release-finding input[type="radio"] { margin: 0; accent-color: var(--steel-deep); }
+.release-mentions { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+.release-finding blockquote { border-left: 2px solid #9eb4ce; margin: 9px 0; padding: 0 0 0 7px; overflow-wrap: anywhere; font-size: 13px; line-height: 1.55; }
+.release-finding p { margin: 0 0 7px; font-size: 12px; line-height: 1.55; }
+.release-finding .release-evidence { align-self: flex-start; margin-top: auto; color: var(--steel-deep); background: transparent; padding: 1px 0; border: 0; border-radius: 0; box-shadow: none; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.release-finding .release-evidence:hover { background: transparent; color: var(--navy-900); }
+.release-source-id { color: var(--text-muted); margin: auto 0 0; font: 11px var(--mono); }
+.release-method { margin-top: 9px; color: var(--text-muted); font-size: 12px; }
+.release-method summary { cursor: pointer; width: fit-content; }
+.release-method p { margin: 3px 0 0; line-height: 1.55; }
+.release-empty { margin: 12px 0 0; color: var(--text-muted); }
+.release-facts-form { margin-top: 14px; }
+.release-facts-form label { display: block; margin-bottom: 6px; color: var(--navy-900); font-weight: 620; }
+.release-facts-form textarea { display: block; width: 100%; min-height: 82px; resize: vertical; border-radius: 11px; }
+.release-facts-form .release-help { margin: 6px 0; }
+.release-fact-question { color: var(--navy-700); margin: 0; font-size: 13px; }
+.release-facts-form button { margin-top: 12px; }
+.release-fact-review { list-style: none; padding: 0; margin: 12px 0 0; font-size: 12.5px; }
+.release-fact-review li { display: block; padding: 5px 0; border-top: 1px solid var(--line); }
+.release-fact-review li > b { margin-right: 4px; color: var(--text-muted); font: 11px var(--mono); }
+.release-fact-review li > small { display: block; color: var(--text-muted); }
+.release-fact-state { color: var(--risk-deep); }
+.release-fact-state.is-ready { color: var(--pass-deep); }
+.release-status { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; margin: 12px 0; background: #f6f8fc; font-size: 12.5px; }
+.release-status.is-ready { border-color: var(--ok-line); color: var(--pass-deep); background: var(--ok-bg); }
+.release-status.is-error { border-color: #d7a6a6; color: #8b3838; background: #fff4f4; }
+.release-channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 12px; }
+.release-channel { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; padding: 14px; display: flex; flex-direction: column; }
+.release-channel header { border-bottom: 1px solid var(--line); padding-bottom: 9px; }
+.release-channel header h3 { margin: 0; color: var(--navy-900); font-size: 16px; }
+.release-channel header p, .release-channel-placeholder { margin: 2px 0 0; color: var(--text-muted); font-size: 12.5px; }
+.release-channel-placeholder { padding-top: 8px; }
+.release-channel-field, .release-channel-list { margin-top: 11px; }
+.release-channel h4 { margin: 0 0 2px; font-size: 12px; font-weight: 650; color: var(--navy-900); }
+.release-channel-field > div { padding: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.53; }
+.release-channel-field > small { color: var(--text-muted); font: 11px var(--mono); }
+.release-channel-list > ul, .release-notes { margin: 3px 0 0; padding-left: 17px; font-size: 12.5px; }
+.release-channel-list li + li { margin-top: 2px; }
+.release-channel-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 12px; }
+.release-channel-actions button { font-size: 12px; }
+.release-notes { margin-top: 10px; color: var(--text-muted); }
+.release-details { border-radius: 19px; padding: 11px 14px; }
+.release-details summary { width: fit-content; cursor: pointer; color: var(--navy-700); font-weight: 620; }
+.release-details-content { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+
+.release-veterans { margin-top: 11px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--text-muted); font-size: 12px; }
+.release-veterans summary { cursor: pointer; width: fit-content; color: var(--steel-deep); font-weight: 600; }
+.release-veterans p { margin: 5px 0; }
+.release-veterans ul { padding-left: 17px; margin: 0; }
+.release-veterans button.release-evidence { padding: 0; background: transparent; color: var(--steel-deep); border: 0; border-radius: 0; box-shadow: none; text-decoration: underline; text-underline-offset: 2px; text-align: left; white-space: normal; font-size: 12px; }
+.release-fact-review .release-fact-state, .release-fact-core { margin-left: 8px; }
+.release-fact-core { color: var(--steel-deep); font-size: 11.5px; }

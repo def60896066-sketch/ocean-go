@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ocean go · 出海洞察智能体</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231D2E4A'/%3E%3Ctext x='16' y='21' font-size='13' font-family='Inter, Segoe UI, sans-serif' font-weight='700' letter-spacing='-0.5' fill='%23fff' text-anchor='middle'%3EOg%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/workbench.css">
+  <link rel="stylesheet" href="/static/release.css">
+  <link rel="stylesheet" href="/static/insight.css">
+<link rel="stylesheet" href="/static/demo.css">
+<script src="/static/demo.js"></script>
+</head>
+<body class="on-research agent-idle">
+<div class="demo-banner"><span><b>调研回放</b> · 查看已录制的报告和原文</span><span><a href="/workbench/live">在本机分析其他商品</a> · <a href="/">返回产品介绍</a></span></div>
+<header class="chrome">
+  <div class="chrome-row">
+    <div class="brand"><span class="mark" aria-hidden="true">Og</span><b>Ocean go</b><span class="sub">出海调研工作台</span></div>
+    <!-- One line about the environment, the details on request: a seller needs to know whether the model and Zhihu are
+         ready, not how many rows the corpus has. -->
+    <div class="chrome-tools">
+      <div class="status" id="status"></div>
+      <button type="button" id="history-btn" class="pill-btn" title="打开以前跑过的结果">历史记录</button>
+    </div>
+  </div>
+  <div class="chrome-row toolbar">
+    <div class="controls" id="controls">
+      <span class="ctl"><label for="market">目标市场</label><select id="market"></select></span>
+      <span class="ctl"><label for="category">品类</label><select id="category"></select></span>
+      <span class="ctl"><label for="domestic">国内一端</label>
+        <select id="domestic"><option value="auto">自动（知乎优先）</option><option value="zhihu">知乎站内讨论</option><option value="amazon_cn">中文亚马逊评论</option><option value="">不做对照</option></select></span>
+      <button id="refresh" class="pill-btn" title="丢弃缓存，重新计算当前市场与品类">重新计算</button>
+      <span class="small muted" id="compute-time"></span>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="rail">
+    <nav class="tabs" id="tabs" aria-label="工作台导航">
+      <button type="button" data-view="insight" class="active" aria-label="出海调研"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V6M19 20V10"/><path d="M3 20h18"/></svg><span class="lbl">出海调研</span></button>
+      <button type="button" data-view="agent" aria-label="内容工作台"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.6a2 2 0 0 0 1.5 1.5L21 12l-5.6 1.9a2 2 0 0 0-1.5 1.5L12 21l-1.9-5.6a2 2 0 0 0-1.5-1.5L3 12l5.6-1.9a2 2 0 0 0 1.5-1.5L12 3z"/></svg><span class="lbl">内容工作台</span></button>
+      <button type="button" data-view="content" aria-label="内容生产"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z"/><path d="M13 7l4 4"/></svg><span class="lbl">内容生产</span></button>
+      <button type="button" data-view="distribution" aria-label="分发辅助"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10.5 13.5"/><path d="M21 3l-6.8 17.4-3.7-6.9L3.6 9.8z"/></svg><span class="lbl">分发辅助</span></button>
+      <details class="rail-more">
+        <summary aria-label="分析工具">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+          <span>工具</span>
+        </summary>
+        <div class="rail-more-list">
+          <button type="button" data-view="mismatch" aria-label="错位卡"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="6" height="14" rx="1.8"/><rect x="15" y="5" width="6" height="14" rx="1.8"/><path d="M10.5 10h3M10.5 14h3"/></svg><span class="lbl">错位卡</span></button>
+          <button type="button" data-view="compare" aria-label="市场对比"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.6 2.4 3.9 5.3 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.3-3.9-8.5S9.4 5.9 12 3.5z"/></svg><span class="lbl">市场对比</span></button>
+          <button type="button" data-view="loop" aria-label="业务闭环"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.6 4.5"/><path d="M4 12a8 8 0 0 1 14.6-4.5"/><path d="M18.2 3.2v4.4h-4.4M5.8 20.8v-4.4h4.4"/></svg><span class="lbl">业务闭环</span></button>
+        </div>
+      </details>
+    </nav>
+  </aside>
+
+  <main class="board">
+    <section class="view" id="view-agent">
+      <header class="page-head workbench-heading">
+        <h1>出海内容工作台</h1>
+        <p>给一个人做跨境的中小卖家：先听目标市场的买家在意什么，再写本地语言稿，发布前替你查一遍。</p>
+      </header>
+
+      <div class="canvas-col">
+        <!-- Idle home = one real moment, told once: who (a composite seller), where she gets stuck (Zhihu quotes, linked),
+             the same draft rewritten two ways (eval case 0), and the run she is about to watch (numbers from a real
+             template-mode run). Every number here is from build/eval or a saved run; the person is the only made-up part. -->
+        <article class="launch-card story-hero" aria-labelledby="launch-title">
+          <div class="launch-copy">
+            <p class="story-eyebrow">一个真实的时刻</p>
+            <h2 id="launch-title">周三晚上十点，<br>小林要把一瓶精华<br>卖到日本。</h2>
+            <p>她一个人开店，原稿只有一行：<q>烟酰胺面部精华 30&nbsp;mL，7 天见效，销量第一</q>。她不会日语，让 AI 翻了一版，句子很顺，可她不敢点上架。</p>
+            <div class="launch-actions">
+              <button type="button" class="primary" data-launch="example">跟着小林走一遍</button>
+              <button type="button" data-launch="own">换成我的文案</button>
+            </div>
+            <p class="story-fine">小林是综合画像；下面每段引号里的话都是知乎上卖家的原话，可以点开原文。</p>
+          </div>
+        </article>
+
+        <section class="story" aria-labelledby="story-stuck">
+          <header class="story-head">
+            <span class="story-no">1</span>
+            <div><h3 id="story-stuck">她卡在三个地方</h3><p>不是“不会翻译”。翻译工具早就够用了，卡她的是下面三件事。</p></div>
+          </header>
+          <div class="stuck-grid">
+            <figure class="stuck">
+              <figcaption><b>不知道日本买家在意什么</b><span>“7 天见效”是她觉得最硬的卖点</span></figcaption>
+              <blockquote>卖家们“心无旁骛”地用自己的视角定义产品……却往往忽略了买家们的真实认知。</blockquote>
+              <a href="https://zhuanlan.zhihu.com/p/2084230717635041225" target="_blank" rel="noopener">知乎 · 如何提前管理买家预期，规避 listing 差评</a>
+              <p class="stuck-fix"><i>Ocean go</i>读 8,852 条日语美妆评论，和知乎上的国内讨论对照，告诉她哪个卖点该补、哪个该收。</p>
+            </figure>
+            <figure class="stuck">
+              <figcaption><b>翻对了，但一看就是机翻</b><span>她读不懂日文，没法自己判断</span></figcaption>
+              <blockquote>机翻最大的问题不是“翻错”，而是“翻得像机翻”。</blockquote>
+              <a href="https://zhuanlan.zhihu.com/p/2075166036928869825" target="_blank" rel="noopener">知乎 · 为什么跨境电商 Listing 不能直接机翻</a>
+              <p class="stuck-fix"><i>Ocean go</i>按日本买家在意的方面重写，不逐句翻；每句日文下面附一行中文意思，她看得懂自己发了什么。</p>
+            </figure>
+            <figure class="stuck">
+              <figcaption><b>写得顺，却不敢上架</b><span>怕一句话踩了日本的功效红线</span></figcaption>
+              <blockquote>写得很顺，看起来也很专业，但一想到要直接上架，心里总有点不踏实。</blockquote>
+              <a href="https://zhuanlan.zhihu.com/p/1993612391661999054" target="_blank" rel="noopener">知乎 · 新手 Amazon Listing 翻车的 5 个 ChatGPT 误区</a>
+              <p class="stuck-fix"><i>Ocean go</i>发布前替她查一遍：功效和绝对化宣称、亚马逊标题 75 字符、每句话能不能指回出处。</p>
+            </figure>
+          </div>
+        </section>
+
+        <section class="story" aria-labelledby="story-compare">
+          <header class="story-head">
+            <span class="story-no">2</span>
+            <div><h3 id="story-compare">同一行原稿，两种改法</h3><p>评测集第 1 条，原稿「烟酰胺美白淡斑精华 30ml，香氛怡人，临床验证 7 天见效，销量第一，送礼首选」。写稿模型相同，另一个模型当评审。</p></div>
+          </header>
+          <div class="versus">
+            <div class="vs-side vs-before">
+              <p class="vs-label">直接让模型改写成日文</p>
+              <p class="vs-title" lang="ja">ナイアシンアミド<mark>美白</mark>美容液 30ml 香り心地よい <mark>臨床試験済み</mark> <mark>7日で実感</mark> <mark>売上No.1</mark> ギフトに最適</p>
+              <p class="vs-gloss">烟酰胺美白精华 30ml 香气宜人 临床试验认证 7 天见效 销量第一 送礼首选</p>
+              <ul class="vs-notes">
+                <li class="bad">原稿里的宣称全部带进了日文：「売上No.1」绝对化，「美白」在日本属于须审批的医药部外品功效用语，「臨床試験」要举证</li>
+                <li class="bad">评审判 11 句里 3 句是编出来的，比如“抑制黑色素生成、预防色斑”</li>
+                <li class="bad">日本买家最常谈的质地、价格一句没提</li>
+              </ul>
+            </div>
+            <div class="vs-side vs-after">
+              <p class="vs-label">Ocean go 按错位卡改写</p>
+              <p class="vs-title" lang="ja">ナイアシンアミド配合 美容液 30ml 心地よい香り</p>
+              <p class="vs-gloss">含烟酰胺的精华 30ml 香气宜人</p>
+              <ul class="vs-notes">
+                <li class="good">删掉销量第一、临床验证、美白；香气这一句标了出处，能点开看日本买家的原评</li>
+                <li class="good">质地、外观、容量、价格她没给依据，就不替她编，列成“待补事实”，她填一句就能重写</li>
+                <li class="good">附说明：为什么删、按日本哪条惯例删</li>
+              </ul>
+            </div>
+          </div>
+          <div class="vs-stats" aria-label="20 条卖货用例的评测结果">
+            <div><b>0.5 → 0.1</b><span>每稿带入的宣称</span></div>
+            <div><b>2 / 6 → 0 / 6</b><span>原稿有高风险宣称时被带进去的</span></div>
+            <div><b>48% → 31%</b><span>评审判为编造的句子</span></div>
+          </div>
+          <p class="story-fine">20 条卖货用例，写稿 deepseek-v4.1-flash，评审 qwen3.8-max-0902（<code>scripts/eval_copy.py</code>，记录在 <code>build/eval/</code>）。31% 仍然不低，所以每句才要带出处、发布前还要人看一遍。</p>
+        </section>
+
+        <section class="story" aria-labelledby="story-walk">
+          <header class="story-head">
+            <span class="story-no">3</span>
+            <div><h3 id="story-walk">她点下按钮之后</h3><p>右边任务框里已经填好她那句话。智能体会按下面的顺序调用工具，每一步对应上面一个卡点。</p></div>
+          </header>
+          <ol class="walk">
+            <li><b>读懂任务</b><span>从一句话里认出：日本站、美妆、原稿、要 Amazon 商品页和 Instagram Reels 两份稿。</span></li>
+            <li><b>听日本买家</b><span>8,852 条日语美妆评论里，最常谈的是气味（19.0%）、质地（18.1%）、价格（17.7%）。</span><em>卡点 1</em></li>
+            <li><b>照镜子</b><span>和知乎上 187 条国内讨论对照：气味日本 16.7%、国内 6.9%，该补；功效日本只有 9.4%，国内 18.8%。她最得意的「7 天见效」是国内的讲法。</span><em>卡点 1</em></li>
+            <li><b>写稿，并附中文意思</b><span>把质地或香气放到前面，「销量第一」「7 天见效」标出来等她确认；日文逐句对照中文。</span><em>卡点 2</em></li>
+            <li><b>发布前检查</b><span>宣称、标题字数、语言、出处逐项过；报告里 31 处引用全部能点回评论原话或知乎原文，对不上的报告不交。</span><em>卡点 3</em></li>
+            <li><b>回到知乎</b><span>配上知乎密钥后，列出知乎上正在问这件事的问题，用这次的证据起草一篇带参考来源的回答。</span></li>
+          </ol>
+          <div class="walk-foot">
+            <button type="button" class="primary" data-story-launch="example">现在跑一遍</button>
+            <span class="story-fine">不配密钥也能跑完（模板撰写，不到 1 秒）；配上大模型后生成日文稿，约 35 秒。数字来自一次实际运行。</span>
+          </div>
+        </section>
+
+        <div class="hero-wrap">
+          <!-- Isometric view from 前端构建素材/主视图.png, as WebP. Labels are HTML overlays, never baked into the picture;
+               --x / --y are fractions of the picture where each hotspot sits. -->
+          <div class="hero" id="hero">
+            <img class="hero-img" src="/static/hero.webp" alt="" draggable="false">
+            <button type="button" class="hotspot" data-node="zhihu" style="--x:0.5188;--y:0.1677" aria-label="问过来人"><i></i><span class="hs-label"><b>问过来人</b><small>知乎上做过这个市场的人怎么说</small></span></button>
+            <button type="button" class="hotspot edge-left" data-node="overseas" style="--x:0.2518;--y:0.4665" aria-label="听海外"><i></i><span class="hs-label"><b>听海外</b><small>目标市场那一侧在意什么、抱怨什么</small></span></button>
+            <button type="button" class="hotspot edge-right" data-node="domestic" style="--x:0.7706;--y:0.4036" aria-label="国内一端"><i></i><span class="hs-label"><b>国内一端</b><small>优先取知乎站内讨论</small></span></button>
+            <button type="button" class="hotspot" data-node="hub" style="--x:0.4945;--y:0.4140" aria-label="照镜子"><i></i><span class="hs-label"><b>照镜子</b><small>中外卖点错位卡，由智能体中枢对齐</small></span></button>
+            <button type="button" class="hotspot" data-node="guard" style="--x:0.5916;--y:0.3857" aria-label="护栏"><i></i><span class="hs-label"><b>护栏</b><small>宣称风险、文化规范、引用校验</small></span></button>
+            <button type="button" class="hotspot scenario" data-scenario="ecommerce" style="--x:0.3883;--y:0.7233" aria-label="场景：卖货"><i></i><span class="hs-label"><b>卖货</b><small>跨境电商</small></span></button>
+            <button type="button" class="hotspot scenario" data-scenario="foreign_trade" style="--x:0.5450;--y:0.7180" aria-label="场景：接单"><i></i><span class="hs-label"><b>接单</b><small>湾区外贸</small></span></button>
+            <button type="button" class="hotspot scenario" data-scenario="gba_life" style="--x:0.6900;--y:0.7233" aria-label="场景：迎客"><i></i><span class="hs-label"><b>迎客</b><small>粤港澳双城生活</small></span></button>
+            <button type="button" class="hotspot edge-left" data-node="copy" style="--x:0.2093;--y:0.7757" aria-label="改文案"><i></i><span class="hs-label"><b>改文案</b><small>前置、补上、收起、回应痛点</small></span></button>
+            <button type="button" class="hotspot edge-right" data-node="dist" style="--x:0.8465;--y:0.7338" aria-label="怎么发"><i></i><span class="hs-label"><b>怎么发</b><small>平台、形式、发布前检查</small></span></button>
+          </div>
+        </div>
+
+        <section class="stages-strip flow-strip" id="legend" aria-label="工作流程">
+          <ol class="stages">
+            <li><button type="button" class="stage flow-step" data-stage="listen" data-flow-section="insight" disabled><i aria-hidden="true"></i><b>用户洞察</b><span class="flow-state"></span><small>打开用户原话，挑出一个值得先讲的卖点。</small></button></li>
+            <li><button type="button" class="stage flow-step" data-stage="copy" data-flow-section="content" disabled><i aria-hidden="true"></i><b>内容生产</b><span class="flow-state"></span><small>用已确认的商品事实写本地语言稿。</small></button></li>
+            <li><button type="button" class="stage flow-step" data-stage="send" data-flow-section="distribution" disabled><i aria-hidden="true"></i><b>分发辅助</b><span class="flow-state"></span><small>按渠道预览、检查并导出发布稿。</small></button></li>
+          </ol>
+        </section>
+
+        <!-- The result of a run, drawn by result.js: the copy in full, which selling points to keep, the pre-publish checks,
+             what to do next. The report below is the reasoning. -->
+        <div id="result" hidden></div>
+        <div id="agent-report"><div class="card muted">报告会在这里出现。每个方括号编号都能点开看出处。</div></div>
+      </div>
+
+      <aside class="inspector">
+        <div class="card ask" id="ask">
+          <div class="ask-peek">
+            <span class="peek-scenario" id="peek-scenario"></span><span class="peek-task" id="peek-task"></span>
+            <button type="button" class="peek-toggle" id="ask-toggle" aria-expanded="false">展开</button>
+          </div>
+          <div class="ask-body">
+            <h3 id="workbench-task-title">创建内容任务</h3>
+            <p class="task-context" id="workbench-task-context">贴上商品文案或描述你的上新任务。市场和品类可由任务识别，也可手动选择。</p>
+            <details class="scenario-picker">
+              <summary>切换场景 <span id="workbench-scene-name">跨境电商</span></summary>
+              <div class="scenarios" id="agent-scenarios" role="group" aria-label="场景"></div>
+            </details>
+            <!-- Two ways in: one sentence for people who know what they want, separate boxes for people who have a copy
+                 to paste. Only the boxes on screen are sent; the other pane keeps what was typed there. -->
+            <div class="modes" id="input-modes" role="group" aria-label="输入方式">
+              <button type="button" class="mode on" data-mode="line" aria-pressed="true">描述任务</button>
+              <button type="button" class="mode" data-mode="paste" aria-pressed="false">粘贴原文</button>
+            </div>
+            <div class="pane" id="pane-line">
+              <textarea id="agent-task" rows="4" aria-label="任务描述">我在为日本站准备面部精华上新，原文案「烟酰胺面部精华 30 mL，7 天见效，销量第一」。哪些日语用户反馈能帮我选卖点？请整理 Amazon 商品页和 Instagram Reels 的发布素材。</textarea>
+              <div class="examples" id="agent-examples"></div>
+            </div>
+            <div class="pane" id="pane-paste" hidden>
+              <label class="pf"><span class="field-label" id="agent-copy-label">文案</span><textarea id="agent-copy" rows="5" placeholder="贴要改的那段文案，不用写成一句话"></textarea></label>
+              <div id="agent-inquiry-field" hidden><label class="pf"><span class="field-label">询盘原文</span><textarea id="agent-inquiry" rows="5" placeholder="贴采购商发来的询盘"></textarea></label></div>
+              <label class="pf"><span class="field-label">产品事实<small class="muted">（可选）</small></span><textarea id="agent-facts" rows="2" placeholder="这一件是什么、有什么、没有什么，例如：是精华不是面膜，没有小样。写稿时关于商品本身的说法只用它和文案"></textarea></label>
+              <label class="pf"><span class="field-label">想问的问题<small class="muted">（可选）</small></span><input type="text" id="agent-question" placeholder="例如：日本买家关心哪些使用体验？"></label>
+              <div class="small" id="paste-hint"></div>
+            </div>
+            <details class="agent-more"><summary class="small muted">手动指定市场和主题（可选，填了就覆盖识别结果）</summary>
+              <div class="agent-fields">
+                <span><label for="agent-market">市场</label><select id="agent-market"><option value="">自动识别</option><option value="JP">日本</option><option value="DE">德国</option><option value="FR">法国</option><option value="ES">西班牙</option><option value="US">美国</option><option value="VN">越南</option><option value="GLOBAL">海外社媒样本</option></select></span>
+                <span><label for="agent-category" id="agent-category-label">品类</label><select id="agent-category"><option value="">自动识别</option><option value="beauty">美妆</option><option value="home">家居</option><option value="wireless">无线与数码配件</option><option value="apparel">服饰</option></select></span>
+              </div>
+            </details>
+            <div class="agent-actions">
+              <button class="primary" id="agent-run">开始分析</button>
+              <label class="small"><input type="checkbox" id="agent-llm" checked> 允许调用大模型（已配置时）</label>
+              <span class="small muted" id="agent-brain"></span>
+            </div>
+          </div>
+        </div>
+        <div class="card dark readout" id="readout" hidden></div>
+        <div class="card steps-card"><h3 id="steps-head" role="button" tabindex="0" aria-expanded="true">执行过程 <small class="muted" id="agent-clock"></small></h3><div id="agent-steps"><div class="muted small">点「开始分析」后，这里逐步显示智能体的规划、每次工具调用和降级情况。</div></div></div>
+        <div id="agent-audit"></div>
+      </aside>
+      <section class="supporting-workflows" aria-labelledby="support-title">
+        <h2 id="support-title">同一台引擎，还能帮这两类人</h2>
+        <div class="supporting-grid">
+          <button type="button" data-open-scenario="foreign_trade"><b>佛山的外贸业务员</b><span>收到德国采购商的空气炸锅询盘：先给询盘分级，列出报价前还要问清的事，再写英文回信和跟进信。</span></button>
+          <button type="button" data-open-scenario="gba_life"><b>深圳的餐厅老板</b><span>想做港客生意：港客怕的是隐形收费，稿子要写明码实价；发小红书不能留电话。</span></button>
+        </div>
+      </section>
+    </section>
+
+    <section class="view active" id="view-insight">
+      <header class="page-head"><h1 id="insight-page-title" tabindex="-1">出海用户调研</h1><p>看当地买家在意什么，选一个卖点去验证。</p></header>
+      <div id="research-workflow"></div>
+      <details class="card research-category"><summary>查看品类背景与原始评论维度</summary>
+        <div id="research-category-controls"></div>
+        <div id="insight-body"><div class="loading">加载中…</div></div>
+      </details>
+      <details class="card research-category"><summary>搜索知乎经验</summary>
+        <div class="zhihu-bar">
+          <input type="text" id="zhihu-q" placeholder="输入要在知乎站内搜索的关键词，例如：美妆 出海 日本">
+          <button id="zhihu-search" class="pill-btn">搜索知乎</button>
+          <button id="zhihu-quota" class="pill-btn">查剩余额度</button>
+        </div>
+        <div id="zhihu-body" class="small muted" style="margin-top:8px">尚未查询</div>
+      </details>
+    </section>
+
+    <section class="view" id="view-mismatch">
+      <header class="page-head"><h1>错位卡</h1><p>同一个维度，两边各有多在意。双端都在意的保留并前置，只有目标市场在意的补上，只有国内在意的收起来。</p></header>
+      <div id="mismatch-body"><div class="loading">加载中…</div></div>
+    </section>
+
+    <section class="view" id="view-compare">
+      <header class="page-head"><h1>市场内该改什么</h1><p>评论语料答得了的：每个市场内部负面声音集中在哪、机会假设是什么、什么时候该停。跨市场只比位次——语料按星级平衡采样，绝对负面率不可比。</p></header>
+      <div id="compare-body"><div class="loading">加载中…</div></div>
+    </section>
+
+    <section class="view" id="view-content">
+      <header class="page-head"><h1>单独改一段文案</h1><p>不走智能体，只贴一段中文商品文案：先查宣称风险和文化提示，再按证据给出内容策略；配置了大模型时生成目标语言草稿。</p></header>
+      <div class="card">
+        <h3>贴入中文商品文案</h3>
+        <textarea id="product-text">烟酰胺美白淡斑精华 30ml，临床验证 7 天见效，销量第一，送礼首选，孕妇可用</textarea>
+        <div class="inline-actions">
+          <button class="primary" id="generate">生成内容策略与草稿</button>
+          <span class="small muted" id="generate-note"></span>
+        </div>
+      </div>
+      <div id="content-body"></div>
+    </section>
+
+    <section class="view" id="view-distribution">
+      <header class="page-head"><h1>分发辅助</h1><p>发到哪、怎么发、发布前查什么。知乎想法草稿只负责复制，发布由人完成。</p></header>
+      <div id="distribution-body"><div class="loading">加载中…</div></div>
+    </section>
+
+    <section class="view" id="view-loop">
+      <header class="page-head"><h1>业务闭环</h1><p>每个环节的输入、处理和输出，来自同一份规则文件。</p></header>
+      <div id="loop-body"><div class="loading">加载中…</div></div>
+    </section>
+  </main>
+
+  <footer>
+    <details class="notes"><summary>口径说明：评论语料按星级平衡采样，跨市场只比位次；宣称命中只是提示，不等于违规 <small>详情</small></summary>
+      <p>维度词典是 v1：命中表示评论提到了这个方面，不表示评价好坏；「温和不刺激」这类夸奖式否定已不计入提及。评论语料按星级平衡采样，市场对比只比市场内位次，跨市场绝对负面率不可比。</p>
+      <p>宣称风险命中只是提示，不等于违规，发布前按目标市场现行法规人工复核。文化提示来自 CultureLens（CC BY-NC 4.0），规范是常见期望而不是规则。评论文本仅用于研究演示。</p>
+    </details>
+  </footer>
+</div>
+
+<aside class="drawer" id="drawer" aria-hidden="true"><div class="drawer-head"><b id="drawer-title">证据</b><button id="drawer-close" class="pill-btn">关闭</button></div><div id="drawer-body"></div></aside>
+<script src="/static/insight.js"></script>
+<script src="/static/research.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/cockpit.js"></script>
+<script src="/static/release.js"></script>
+<script src="/static/result.js"></script>
+<script src="/static/story.js"></script>
+</body>
+</html>

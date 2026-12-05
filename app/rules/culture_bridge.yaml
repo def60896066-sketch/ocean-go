@@ -1,0 +1,50 @@
+# 文案或评论里的主题 → CultureLens 规范原文里可能对应的英文关键词。
+#
+# 这是桥接，不是判断。它只负责把"文案谈到了送礼"和"日本关于送礼的规范"连起来，
+# 规范是否适用于这条文案由人判断。触发词要具体，太泛的词（"便宜""好看"）会让每条文案都命中。
+#
+# norm_keywords 和 triggers_en 的匹配方式和维度词典相同：默认"词首边界 + 词干 + 任意词尾"，前缀 = 表示只匹配整词。
+# 短词一律用 = 精确匹配，否则 present 会命中 presentation，men 会命中 mentality，tea 会命中 team。
+# triggers_zh 是中文，按子串匹配。
+# CultureLens 里的矛盾规范是作者有意编造的假信息，这个文件和 app/rule_engine.py 都不会去读那些字段。
+topics:
+  appearance_body:
+    zh: 外貌与身体
+    triggers_zh: [美白, 减肥, 瘦身, 减重, 增肌, 肤色, 抗衰老, 抗皱, 身材, 体重, 脱发, 生发, 祛痘]
+    triggers_en: [whiten, slimming, weight loss, anti-aging, antiaging, wrinkle, skin color, body shape, hair loss, acne]
+    norm_keywords: [appearance, skin, =body, bodies, weight, beautif, modest, dress]
+  gifting:
+    zh: 送礼
+    triggers_zh: [送礼, 礼物, 礼盒, 伴手礼, 送人]
+    triggers_en: [gift, =present, =presents]
+    norm_keywords: [gift, =a present]
+  dining_food:
+    zh: 饮食与酒
+    triggers_zh: [食品, 零食, 饮料, 茶, 咖啡, 酒, 烘焙, 烹饪]
+    triggers_en: [food, snack, drink, =tea, =teas, coffee, alcohol, wine, cooking, baking]
+    norm_keywords: [food, meal, =eat, eats, eating, ate, dining, alcohol, cuisine, =dish, dishes, drink]
+  religion_tradition:
+    zh: 宗教与传统节日
+    triggers_zh: [宗教, 圣诞, 新年, 春节, 清真, 斋月, 圣诞节, 万圣节, 情人节]
+    triggers_en: [christmas, new year, ramadan, halal, religious, temple, church, sacred, festival, holiday, easter, halloween, valentine]
+    norm_keywords: [religio, pray, prayer, ramadan, halal, temple, church, festival, holiday, sacred, traditio, customs, =custom]
+  communication_politeness:
+    zh: 沟通与礼貌
+    triggers_zh: [称呼, 敬语, 客服话术, 道歉, 投诉, 回复, 沟通]
+    triggers_en: [apologize, apology, complaint, customer service, formal, informal, nickname, feedback]
+    norm_keywords: [indirect, direct, polite, politeness, =face, faces, confront, criticism, formal, informal, honorific, title, greeting, feedback]
+  gender_contact:
+    zh: 性别与身体接触
+    triggers_zh: [孕妇, 产妇, 母婴, 女性, 男性, 身体接触, 拥抱, 亲吻]
+    triggers_en: [pregnant, pregnancy, mother, baby, gender, women, =men, touch, hug, kiss]
+    norm_keywords: [gender, women, =men, =man, male, female, physical contact, touch, handshake, hug, pregnant, mother]
+  age_family:
+    zh: 年龄与家庭
+    triggers_zh: [老人, 长辈, 老年, 儿童, 孩子, 婴儿, 家庭, 父母, 祖父母]
+    triggers_en: [elderly, seniors, child, children, baby, babies, family, parents, grandparents]
+    norm_keywords: [elder, elders, older, senior, =age, aged, child, children, famil, parent, grandparent]
+  business_etiquette:
+    zh: 商务礼仪
+    triggers_zh: [商务, 会议, 谈判, 合同, 面谈, 名片, 合作方, 供应商]
+    triggers_en: [business meeting, negotiation, contract, partnership, supplier, client]
+    norm_keywords: [business, meet, negotiat, contract, hierarch, punctual]

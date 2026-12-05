@@ -1,0 +1,317 @@
+# 场景包：接单（湾区外贸）。对应官方赛道里的"湾区外贸"，以及官方点名的"询盘解析、客商沟通"。
+#
+# 发信方是湾区工厂和外贸公司的业务员，收信方是海外采购商。海外一侧没有评论库，
+# 所以用全网搜索取英文的采购指南和论坛讨论；发信方一侧是知乎上的外贸人。
+# 这个场景是薄的：证明引擎能迁移，不求做透。词典只写了中文和英文。
+id: foreign_trade
+verb: 接单
+name: 接单：湾区外贸
+official: 湾区外贸
+sender: 湾区工厂和外贸公司的业务员
+receiver: 海外采购商
+reader: 湾区外贸业务员
+subject_label: 产品线
+card_name: 在意点错位卡
+copy_label: 回复草稿或开发信
+copy_step_title: 改回复
+sender_side_label: 知乎上的外贸人
+receiver_template: "{market}采购商"
+artifact: reply                     # 询盘回复或开发信，输出英文
+receiver_language: en               # 全网搜索的查询词和收信方一侧文本的语言
+output_language: en                 # 生成草稿的语言（各市场的采购商函电以英文为主，见 limitations）
+
+# 从一句话里认出这个场景。不写太泛的词（"客户""买家"电商也用）。
+trigger_words: [外贸, 询盘, 开发信, 采购商, 报价, fob, cif, moq, 起订量, 供应商, 工厂, 展会, b2b, 出口, 样品, 验货, 信用证, 函电]
+
+default_market: DE
+default_subject: appliance
+default_question: "{market}采购商最看重什么，询盘回复和认证要注意哪些坑？"
+
+# words 用来从一句话里认出市场；en 和 region 用在英文全网搜索的查询词里。
+markets:
+  DE: {words: [德国, 德企, germany, german, 德语, 欧洲, 欧盟], en: Germany, region: the EU}
+  US: {words: [美国, 美企, 北美, usa, united states, america], en: the US, region: the US}
+  JP: {words: [日本, 日企, japan, japanese, 日语], en: Japan, region: Japan}
+  FR: {words: [法国, france, french, 法语], en: France, region: the EU}
+  ES: {words: [西班牙, spain, spanish, 西语], en: Spain, region: the EU}
+web_markets: [DE, US, JP, FR, ES]    # 这个场景的收信方一侧全部来自全网搜索
+# 开放市场（2026-12-04）：收信方一侧本来就是英文全网搜索，所以 app/config.py OPEN_MARKETS 里的市场（英国、沙特、巴西、韩国……）
+# 直接当普通的全网搜索市场用，查询词里的 {market_en} 换成它的英文名。
+open_markets: all
+open_as_web: true
+
+# 产品线，按湾区主要的出口产业集群列。name_en 用在英文搜索里；表里没有的按自由文本处理。
+subjects:
+  appliance: {name: 小家电, name_en: small home appliances, words: [小家电, 家电, 厨房电器, 电饭煲, 空气炸锅, 榨汁机, 吸尘器, 风扇, 咖啡机, 加湿器]}
+  electronics: {name: 消费电子与配件, name_en: consumer electronics and accessories, words: [消费电子, 电子产品, 数码, 耳机, 充电器, 数据线, 电源, 手机配件, 音箱, 3c]}
+  lighting: {name: 照明灯具, name_en: LED lighting, words: [灯具, 照明, 灯饰, led, 光电, 台灯, 筒灯, 灯带]}
+  furniture: {name: 家具家居, name_en: furniture and home goods, words: [家具, 家居, 沙发, 床垫, 柜子, 桌椅, 家居用品]}
+  toys: {name: 玩具与婴童用品, name_en: toys and baby products, words: [玩具, 娃娃, 积木, 婴童, 母婴, 婴儿]}
+  apparel: {name: 服装纺织, name_en: apparel and textiles, words: [服装, 纺织, 面料, 制衣, 成衣, 针织]}
+  hardware: {name: 五金与建材, name_en: hardware and building materials, words: [五金, 建材, 门锁, 卫浴, 陶瓷, 水暖, 紧固件, 螺丝]}
+  machinery: {name: 机械设备与模具, name_en: machinery and moulds, words: [机械设备, 设备, 机床, 模具, 注塑机, 机械, 自动化设备]}
+
+queries:
+  # 发信方一侧（知乎站内）：外贸人在谈什么。
+  sender:
+    - "外贸 {subject} 询盘 回复"
+    - "{subject} 出口 开发信 没人回"
+    - "外贸客户 压价 怎么办 {subject}"
+    - "{subject} 出口 认证 交期"
+    - "外贸 {subject} 起订量 打样"
+    - "做{subject}外贸 接单 经验"
+  # 收信方一侧（全网搜索，英文）：海外采购商选中国供应商时被提醒要注意什么。
+  # 2026-12-02 实测：这个索引里关于"选中国供应商"的英文页面几乎都是 sourcing 服务商和 B2B 目录写给采购商的指南
+  # （accio.com、maplesourcing.com 一类），Reddit、Quora 上采购商自己的帖子不在索引里；带括号的写法如 "(the EU)" 会少收回一半。
+  # 这一侧说的是"采购商被告诫要查什么"，不是采购商自己的原话，见 limitations。
+  receiver:
+    - "how to vet {subject_en} suppliers in China"
+    - "questions to ask Chinese {subject_en} supplier before ordering"
+    - "importing {subject_en} from China to {market_en} certification requirements"
+    - "negotiating MOQ and lead time with Chinese {subject_en} factory"
+    - "{subject_en} supplier red flags reddit"
+    - "paying Chinese {subject_en} supplier payment terms safe"
+    - "how to verify Chinese {subject_en} manufacturer is legit"
+    - "first time importer mistakes buying {subject_en} from China"
+  # 问过来人：做过这个市场的外贸人怎么说。
+  veterans:
+    - "外贸 {market} 客户 经验"
+    - "{market} 采购商 怎么谈"
+    - "做{market}市场 外贸 {subject}"
+  # 问题推荐的主题词（分发辅助里"知乎上可以回答的问题"）。只用领域词，理由见 ecommerce.yaml。
+  # 2026-12-02 实测："外贸 询盘 回复"推荐出的多是询盘和开发信为什么没下文；"外贸 认证 出口"推荐出 6 个出口认证的问题。
+  topic: "外贸 询盘 回复"
+
+# 维度词典 v1（中文 zh、英文 en）。匹配约定和取舍原则见 ecommerce.yaml 的词典注释。
+# v1（2026-12-01）：问题类维度（品控、售后、信誉）加 negation 块，收「否定问题 = 夸奖」的短语，如 no defects、不是骗子；
+#   底线同 ecommerce.yaml：只收否定式短语；「没有认证」「no warranty」这类本身是问题的否定绝不收。
+lexicon_version: v1
+lexicon:
+  price_quote:
+    zh: 价格与报价
+    keywords:
+      zh: [价格, 报价, 单价, 成本, 便宜, 议价, 降价, 打折, 目标价, 利润, 汇率, 价格优势, 性价比]
+      en: [price, prices, pricing, quotation, quote, quoted, unit price, cost, costs, cheaper, discount, negotiate, negotiation, target price, budget]
+  moq:
+    zh: 起订量与订单量
+    keywords:
+      zh: [起订量, 起订, 最小起订, moq, 最小订单, 订单量, 批量, 小批量, 试单, 散单]
+      en: [MOQ, minimum order, order quantity, order volume, bulk order, small order, trial order, low quantity, small quantity, quantity]
+  lead_time:
+    zh: 交期与产能
+    keywords:
+      zh: [交期, 交货, 交付, 生产周期, 生产时间, 产能, 排产, 多久能, 几天, 几周, 几个月, 发货时间, 出货]
+      en: [lead time, delivery time, delivery date, production time, turnaround, how long, manufacturing time, capacity, production capacity, ready to ship, delivered in, deadline, production schedule]
+  certification:
+    zh: 认证与合规
+    keywords:
+      zh: [认证, 合规, 标准, 检测报告, 测试报告, 资质, =ce, =ul, =gs, =tuv, =pse, =iso, =cb, fda, rohs, 法规, 认证证书]
+      en: [certif, compliance, compliant, =CE, =UL, =FDA, RoHS, REACH compliance, REACH regulation, =TUV, TÜV, =GS, =PSE, =ISO, test report, lab test, declaration of conformity, regulat, safety standard, safety standards, audit report]
+  quality_control:
+    zh: 质量与品控
+    keywords:
+      zh: [质量, 品质, 品控, 质检, 验货, 次品, 不良率, 瑕疵, 一致性, 稳定性, 用料, 材质, 材料, 做工, 良品率]
+      en: [quality, =QC, inspection, inspect, defect, defective, faulty, consistency, consistent quality, material, materials, batch, AQL, tolerat, workmanship, durability, reliable quality]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [没有次品, 无次品, 零次品, 没有瑕疵, 无瑕疵, 零瑕疵, 不良率低, 没有质量问题]
+      en: [no defects, no defect, zero defect, zero defects, defect-free, defect free, not defective, no faulty]
+  payment_terms:
+    zh: 付款方式
+    keywords:
+      zh: [付款, 定金, 订金, 尾款, 信用证, 电汇, t/t, tt, 账期, 预付, 见提单, 结算, 全款]
+      en: [payment, payments, deposit, balance payment, T/T, L/C, letter of credit, PayPal, net 30, net 60, prepay, prepayment, bank transfer, escrow]
+  samples:
+    zh: 打样与样品
+    keywords:
+      zh: [样品, 打样, 寄样, 看样, 样板, 样机, 样品费]
+      en: [sample, samples, sampling, prototype, mockup, mock-up, pre-production sample, sample cost]
+  logistics_terms:
+    zh: 贸易条款与物流
+    keywords:
+      zh: [物流, 运费, 海运, 空运, 铁路, =fob, =cif, =exw, =ddp, =dap, 清关, 关税, 目的港, 起运港, 拼柜, 整柜, 海关, 报关, 出口退税, 船期, 订舱]
+      en: [freight, shipping cost, sea freight, air freight, =FOB, =CIF, =EXW, =DDP, =DAP, customs, tariff, tariffs, duty, import duty, =port, =ports, port of, destination port, =LCL, =FCL, clearance, shipping line]
+  customization:
+    zh: 定制与工厂能力
+    keywords:
+      zh: [定制, 定制化, oem, odm, 开模, 私模, 贴牌, 自有品牌, 个性化, 定做, 改包装, 包装设计]
+      en: [customiz, custom-made, custom design, custom logo, custom packaging, =OEM, =ODM, private label, white label, tooling, mould, mold, bespoke, made to order]
+  communication:
+    zh: 沟通与响应
+    keywords:
+      zh: [沟通, 回复, 响应, 时差, 英语, 业务员, 跟进, 联系, 服务态度, 专业度, 反馈]
+      en: [communication, response time, respond, responsive, reply, replies, English, time zone, time difference, follow up, follow-up, customer service, service attitude, professional]
+  after_sales:
+    zh: 售后与索赔
+    keywords:
+      zh: [售后, 索赔, 赔偿, 退换, 质保, 保修, 争议, 补货, 返工, 退款, 售后服务, 质量保证]
+      en: [after-sales, aftersales, after sales, warranty, claim, claims, compensation, refund, replacement, dispute, rework, chargeback, defective goods]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [没有争议, 无争议, 不用返工, 无需返工, 没有退款]
+      en: [no disputes, no dispute, no chargeback, no chargebacks, no rework]
+  ip_trust:
+    zh: 知识产权与供应商信誉
+    keywords:
+      zh: [专利, 知识产权, 保密, nda, 授权, 商标, 仿牌, 侵权, 骗子, 中间商, 贸易商, 工厂直供, 实地, 验厂, 经营年限, 资信, 信誉, 可靠]
+      en: [patent, =NDA, intellectual property, =IP, trademark, copyright, license agreement, licensed, scam, fraud, vetting, =vet, verif, legitimate, legit, trustworthy, reliable supplier, trading company, middleman, background check, due diligence, factory audit, supplier audit, verified supplier]
+    negation:  # 夸奖式否定，单独命中不算提及
+      zh: [不是骗子, 没有侵权, 不侵权, 无侵权]
+      en: [not a scam, no scam, not scam, no fraud, not fraud]
+
+# 渠道。字数是常见建议或公开上限，以各平台现行规则为准；local_notes 是经验提示，不是从数据里得出的结论。
+channels:
+  platforms:
+    email:
+      name: 邮件（询盘回复、开发信）
+      kind: email
+      subject_max_chars: 60
+      body_max_words: 150
+      note: 标题 60 字符内是常见建议，不是平台硬限制；正文按词计，150 词以内（知乎上外贸人回询盘的常用上限：先把采购商问到的方面答完，再问回最多五个问题）。
+    linkedin:
+      name: LinkedIn
+      kind: post
+      text_max_chars: 3000
+      note: 3000 字符是帖子上限；加好友的附言另有更短的限制，以页面提示为准。
+    b2b_platform:
+      name: B2B 平台询盘回复（阿里国际站、中国制造网等）
+      kind: marketplace
+      note: 报价要素写全：贸易条款、起订量、交期、付款方式、报价有效期。
+    trade_fair:
+      name: 展会跟进（广交会、行业展）
+      kind: follow_up
+      note: 展后尽早跟进，第一封邮件写明在哪见过、谈了什么。
+  markets:
+    DE:
+      platforms: [email, linkedin, b2b_platform, trade_fair]
+      local_notes:
+        - 德国采购商重视书面确认和合规文件，首次回复把认证、交期、付款条件写清楚；称呼用姓氏，语气正式。
+    US:
+      platforms: [email, linkedin, b2b_platform, trade_fair]
+      local_notes:
+        - 美国采购商习惯直接的沟通，回复先给要点再给细节；适用的 UL、FDA、FCC 等认证写明白。
+    JP:
+      platforms: [email, linkedin, b2b_platform, trade_fair]
+      local_notes:
+        - 日本采购商重视细节确认和长期关系，回复要及时，附件和规格书要齐全。
+    FR:
+      platforms: [email, linkedin, b2b_platform, trade_fair]
+      local_notes:
+        - 首封英文可以，之后如能提供法语版本更容易建立信任。
+    ES:
+      platforms: [email, linkedin, b2b_platform, trade_fair]
+      local_notes:
+        - 首封英文可以，之后如能提供西班牙语版本更容易建立信任。
+  extra_channels: {}
+
+# 询盘里没有说、报价前要确认的事（接单）。每一项：程序怎么在询盘里按字面找到它（found 是正则，不区分大小写；
+# 写 kind 的直接用 app/inquiry.py 里认出的要素），没找到时回信问什么（ask_en），稿子里出现 asked 的词就算问到了。
+# 顺序就是问的顺序；稿子里最多问前五项。ask: false 的只用来分级，不当问题问。
+# 依据是知乎上外贸人回询盘的共识（docs/痛点验证_20261202.md 第 3 节）："很多询盘只有一句 please quote，直接报价大概率报了一个
+# 客户没法比较的价格，先把关键信息问清楚反而显得专业"，"判断方法很简单：看他有没有告诉你用在哪"。
+quote_elements:
+  - {id: end_use, label: 用途和市场, why: 判断是不是真买家、该按哪一档报价,
+     found: "end[- ]?use|end user|application|our market|target market|for (?:retail|resale|project|distribution)|distribut\\w*|wholesal\\w*|retail\\w*|our (?:customers|clients)",
+     asked: "end[- ]?use|end user|application|market|distribut|wholesal|retail|project|customers",
+     ask_en: "Could you share the end use and your market (distributor, retailer or a project)?"}
+  - {id: spec, label: 型号规格, why: 规格不同，两张报价单不能直接比,
+     found: "\\d+\\s*[x×]\\s*\\d+|\\b(?:model|size|capacity|power|wattage|voltage|dimension|material|colour|color|specification|diameter|width|height)\\b",
+     asked: "specification|model|size|capacity|dimension|material|colour|color",
+     ask_en: "Could you confirm the model or specifications (size, capacity, material)?"}
+  - {id: quantity, kind: quantity, label: 数量, why: 数量决定价格档位和交期,
+     asked: "quantity|how many|pieces|pcs|units|sets", ask_en: "What quantity are you planning for the first order?"}
+  - {id: timeline, label: 需要的日期, why: 有日期才算真需求，随口问的没有,
+     found: "(?:by|before|until|within|no later than)\\s+(?:(?:the end of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\\w*|\\d)|asap|as soon as possible|urgent|(?:needed|required|delivery) by|end of (?:month|year|q[1-4])",
+     asked: "when do you need|delivery date|deadline|target date|required by|timeline|when the order is needed|expected lead time",
+     ask_en: "When do you need the goods?"}
+  - {id: destination, label: 目的地和目的港, why: 算运费和贸易术语要用；询盘写了 FOB、EXW 这类出发地术语时不用问,
+     skip_if_kinds: [incoterm],
+     found: "(?:ship|deliver|send|delivery)(?:ing|ed)?\\s+(?:to|at)\\s+[A-Za-z]|destination|delivery (?:port|location|address|warehouse)|(?:to|at)\\s+(?:our\\s+)?(?:port|warehouse|facility)",
+     asked: "destination|delivery (?:port|location)|ship to|delivered to|port",
+     ask_en: "Could you confirm the destination port or delivery address?"}
+  - {id: certification, kind: certification, label: 认证要求, why: 认证决定成本和能不能卖,
+     asked: "certif|\\bCE\\b|\\bUL\\b|\\bGS\\b|RoHS|REACH|standard", ask_en: "Which certifications or standards are required in your market?"}
+  - {id: payment, label: 付款方式, why: 付款条件是报价的一部分；询盘提到就算谈到了,
+     found: "payment|T/T|L/C|letter of credit|deposit|PayPal|escrow",
+     asked: "payment|T/T|deposit|L/C|letter of credit|transfer", ask_en: "Which payment terms do you usually work with?"}
+  - {id: packaging, label: 包装和贴牌, why: 包装和贴牌影响成本和交期,
+     found: "OEM|ODM|our (?:brand|logo|design)|private label|custom(?:ized)? (?:packaging|packing|box|logo)|neutral packaging|color box|retail[- ]ready|branded",
+     asked: "packaging|packing|OEM|ODM|private label|your brand|logo|custom",
+     ask_en: "Do you need OEM or custom packaging, or is neutral packaging fine?"}
+  - {id: target_price, kind: price, label: 目标价, why: 知道预算才知道该推哪一档方案,
+     asked: "target price|budget|price target|your price", ask_en: "Do you have a target price in mind, so we can propose the right specification?"}
+  - {id: company, label: 公司和署名, ask: false, case_sensitive: true, why: 发件身份能不能核到：公司名、网址、署名,
+     found: "\\b(?:[A-Z][A-Za-z&.'-]*(?:\\s+[A-Z][A-Za-z&.'-]*){0,3}?\\s+(?:Ltd\\.?|Limited|GmbH|Inc\\.?|LLC|Corp\\.?|Co\\.?|Company|Group|AG|BV|Pty\\.?|S\\.L\\.|SpA|SARL))\\b|www\\.|https?://|\\b(?:street|str\\.|road|ave\\.|avenue|zip|postal)\\b"}
+
+# 询盘分级只看五样东西在不在：数量、规格、用途、需要的日期、公司信息。依据同上（先分级再决定花多少时间）。
+# 分级只是跟进顺序的建议，不是对买家的判断：信息不全的询盘，对方补齐规格和交期就能升档。
+
+# 套话：换个公司名发给谁都成立的句子。发布前检查查到就提示删掉，改成只有这家才成立的话。
+# 依据：docs/痛点验证_20261202.md 第 3 节——"客户能看出来的是模板，不是 AI"：万能称呼、流水账自我介绍、没有专属信息、空泛结尾；
+# 以及 "大家都写 Factory Direct、Good Quality、Best Price，客户看了半天只能比价格"。
+cliches:
+  en:
+    - {find: "Dear Sir/Madam", why: 万能称呼，客户一秒判定这是群发}
+    - {find: "Dear Sir or Madam", why: 万能称呼，客户一秒判定这是群发}
+    - {find: "Dear Purchasing Manager", why: 万能称呼，客户一秒判定这是群发}
+    - {find: "professional \\w+ manufacturer with over", why: 流水账自我介绍，换个公司名谁都成立}
+    - {find: "over 10 years'? experience", why: 流水账自我介绍，换个公司名谁都成立}
+    - {find: "more than 10 years'? experience", why: 流水账自我介绍，换个公司名谁都成立}
+    - {find: "Glad to connect with you here", why: 模板句}
+    - {find: "We appreciate your interest in exploring our", why: 模板句}
+    - {find: "We eagerly anticipate", why: 模板句}
+    - {find: "We trust that the information provided meets your requirements", why: 模板句}
+    - {find: "Hope to hear from you soon", why: 空泛结尾，没有具体动作}
+    - {find: "Looking forward to your reply", why: 空泛结尾，没有具体动作}
+    - {find: "Should you have any further questions", why: 空泛结尾，没有具体动作}
+    - {find: "Please feel free to reach out", why: 空泛结尾，没有具体动作}
+    - {find: "\\bFactory Direct\\b", why: 五家公司都这么写，客户只能比价格}
+    - {find: "\\bGood Quality\\b", why: 五家公司都这么写，客户只能比价格}
+    - {find: "\\bBest Price\\b", why: 五家公司都这么写，客户只能比价格}
+    - {find: "\\bFast Delivery\\b", why: 五家公司都这么写，客户只能比价格}
+    - {find: "competitive prices?", why: 五家公司都这么写，客户只能比价格}
+    - {find: "high quality", why: 五家公司都这么写，客户只能比价格}
+    - {find: "Any update\\?", why: 索取式催问，客户读出来是"你什么时候给我送钱"}
+    - {find: "Did you get my email", why: 索取式催问，没有给对方回复的价值}
+    - {find: "Hope everything goes well", why: 索取式催问，没有给对方回复的价值}
+    - {find: "Just following up on", why: 索取式催问，没有给对方回复的价值}
+    - {find: "Any updates from your team", why: 索取式催问，没有给对方回复的价值}
+
+# 下一封信：回复发出之后的三种场景。rules 来自知乎上外贸人的经验（docs/痛点验证_20261202.md 第 3 节），
+# 程序按 words / questions 限制稿子：词数上限、问句数。报价、交期、认证、付款这类句子一律不替业务员承诺。
+followups:
+  - {id: no_reply, label: 报价后没回音, when: 报价发出后一到两周没有回音,
+     rules: ["不发「收到没有」「有没有进展」这类只索取、不给价值的催问",
+             "给一条新信息作为理由：补充一项对方可能需要的资料、说明一个可能影响交期或认证的时间点（都只能来自证据或上一封回复里已有的事实，没有就不编）",
+             "只问一个问题，而且要对方回一个词或一个数字就能答的判断题，例如确认规格选项、包装方式或目标市场",
+             "主题写具体的事（要确认的参数、可能的时间风险），不写 Follow up、Any update"],
+     max_words: 120, questions: 1}
+  - {id: price_pushback, label: 客户说太贵, when: 客户回复价格高、或拿别家的低价来压,
+     rules: ["不降价、不承诺任何新的价格；价格、数量档位、付款条件都由业务员自己定",
+             "先弄清「贵」是和什么比：请对方确认比较的是不是同样的规格、数量、包装、贸易术语、交期和付款方式",
+             "问对方更在意总预算、单价还是到货安排",
+             "全文只问一个问题，对方回一句话就能答"],
+     max_words: 150, questions: 1}
+  - {id: after_sample, label: 样品寄出后没下文, when: 样品寄出后一到两周没有反馈,
+     rules: ["样品不是寄出就完事，是一轮验证：问样品测得怎么样、卡在哪一步",
+             "只问一个问题，对方回一两句就能答（测试进度、评估人、预计什么时候有结论）",
+             "可以补充一条对测试有用的资料，只能来自证据或产品事实"],
+     max_words: 120, questions: 1}
+
+# 在共用的宣称规则之外，这个场景没有要加的规则。
+extra_claims: []
+
+idea_title: "{market}采购商选{subject}供应商时在意什么：和知乎上外贸人讲的差在哪"
+idea_source: "数据是全网搜索到的 {rows} 条英文公开内容与知乎站内讨论的对比，由「Ocean go」按词典检出，每一条都能点回原文。"
+
+limitations:
+  - "收信方一侧来自全网搜索到的英文公开内容：写给采购商的选供应商指南、认证与物流服务商的说明，多由服务商撰写；采购商在 Reddit 等论坛上的讨论不在这个搜索索引里。它说的是采购商被告诫要查什么，不是某一位采购商的原话，也不代表全部采购商。"
+  - "维度词典是 v1，只覆盖中文和英文，没有在真实外贸语料上核对过。"
+  - "英文草稿里的认证、交期、价格、产能等事实必须人工核对；询盘和草稿里没有的信息，模型只能写待确认。"
+  - "询盘解析是词典识别：认出的是词典里有的方面，没认出不代表采购商没问。"
+
+examples:
+  - label: 佛山小家电 · 德国询盘
+    task: "我在佛山做小家电出口，收到德国采购商的询盘「We are interested in your air fryers. Please quote FOB Shenzhen for 1,000 pcs, and confirm CE and GS certification, lead time and payment terms.」，回复草稿「您好，我们是佛山专业家电厂家，价格优惠，质量第一，欢迎订购」，德国采购商还看重什么？"
+  - label: 东莞耳机 · 美国开发信
+    task: "东莞做蓝牙耳机的工厂，想给美国买家写开发信，文案「工厂直供，价格全网最低，品质一流」，美国采购商在意什么？"
+  - label: 中山灯具 · 只问过来人
+    task: "中山做灯具的，日本客户的询盘怎么回？PSE 认证要注意什么？"
