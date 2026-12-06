@@ -1,10 +1,10 @@
 # 数据清单
 
-生成时间：2026-11-30 15:09。由 `scripts/build_manifest.py` 从实测记录生成，文件数、体积、行数都来自本机测量；用途、许可判读和使用边界写在 `scripts/catalog.json`。
+生成时间：2026-12-05 17:41。由 `scripts/build_manifest.py` 从实测记录生成，文件数、体积、行数都来自本机测量；用途、许可判读和使用边界写在 `scripts/catalog.json`。
 
 目录约定：每个数据集一个独立目录（`data/raw/<所有者__名称>/`），校验值在 `data/meta/sha256/`，字段画像在 `data/meta/profiles/`。体积按 1024 进位。
 
-已下载 18 个数据集，共 567 个文件、1.4GB（1,543,564,960 字节）。全部文件在下载后重算过 SHA-256，LFS 文件逐一比对了镜像站公布的哈希；复跑 `scripts/verify_checksums.py` 可再次校验。
+已下载 19 个数据集，共 575 个文件、2.1GB（2,286,285,023 字节）。全部文件在下载后重算过 SHA-256，LFS 文件逐一比对了镜像站公布的哈希；复跑 `scripts/verify_checksums.py` 可再次校验。
 
 ## 许可判读
 
@@ -28,6 +28,18 @@
 - 画像：`data/meta/profiles/srvmishra832__multilingual-amazon-reviews-6-languages.md`
 - 用途：听市场：日、德、法、西、中、英六种语言各 21 万条评论，共 126 万条，31 个品类。美妆 55,328 条，其中日语 8,853、中文 9,870、德语 7,549。星级分布均衡，做情感对比时不会偏
 - 使用边界：仅限非商业研究，付费实习一类场景也排除；不得与个人信息关联，不得尝试识别作者。原仓库已下架，这是第三方上传的 parquet 镜像。引用 Keung et al., EMNLP 2020。没有越南语
+
+### Amazon Reviews 2023 商品表前缀（选品调研用）　·　自定义条款　·　已下载（子集）
+
+- 来源：`McAuley-Lab/Amazon-Reviews-2023`（<https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023>）
+- 位置：`data/raw/McAuley-Lab__Amazon-Reviews-2023__meta-prefix`
+- 规模：8 个文件，708.3MB
+- 行数：`all_beauty.parquet` 112,578 行；`home_and_kitchen.parquet` 91,499 行；`tools_and_home_improvement.parquet` 89,853 行
+- 许可：研究发布，条款以官方数据卡为准
+- 校验：`data/meta/sha256/McAuley-Lab__Amazon-Reviews-2023__meta-prefix.txt`
+- 画像：`data/meta/profiles/McAuley-Lab__Amazon-Reviews-2023__meta-prefix.md`
+- 用途：选品调研：美国站三个类目的商品表，家居厨房 91,499 条、工具与家装 89,853 条、全美妆 112,578 条，字段有售价、评分、评论数、上架日期、标题和卖点。家居和工具两类各取类目文件的前 320 MB（约 2.9% 和 6.9%，文件内无序，近似随机抽样）；美妆是旧项目已有的全量文件压成的精简表
+- 使用边界：仅限研究用途，和 MARC 同属 Amazon 研究数据，商用前读官方数据卡。前缀是抽样不是全量，按比例反推的全类目数量是估算；匹配到的商品里约一半没有价格（美妆只有 15% 带价格），竞品数因此偏低
 
 ### 中越电商标题、属性、描述平行语料　·　可商用　·　已下载（子集）
 

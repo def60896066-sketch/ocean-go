@@ -3,6 +3,7 @@ project has not been built, so the rest still runs on a clean checkout."""
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -23,10 +24,15 @@ def runs_in_tmp(tmp_path, monkeypatch):
 
 
 def test_index_and_static_are_served():
+    """The page is a shell plus the kernel and one file per capability: every script it names must exist."""
     page = client.get("/")
-    assert page.status_code == 200 and "Ocean go" in page.text and "agent-run" in page.text
-    assert client.get("/static/app.js").status_code == 200
+    assert page.status_code == 200 and "Ocean go" in page.text and "/static/ocean.js" in page.text
+    scripts = re.findall(r'src="(/static/[^"]+)"', page.text)
+    assert "/static/cap/launch.js" in scripts and "/static/capabilities.json" not in scripts
+    for path in scripts:
+        assert client.get(path).status_code == 200, path
     assert client.get("/static/style.css").status_code == 200
+    assert client.get("/static/capabilities.json").status_code == 200
 
 
 def test_health_reports_what_is_and_is_not_configured():
@@ -287,4 +293,5 @@ def test_agent_stream_emits_ndjson_events_ending_in_a_validated_report():
     final = events[-1]
     assert final["task"]["market"] == "VN" and final["validation"]["ok"]
     assert client.get(f"/api/agent/runs/{final['run_id']}").json()["run_id"] == final["run_id"]
-    assert any(r["run_id"] == final["run_id"] for r in client.get("/api/agent/runs").json()["runs"])
+    row = next(r for r in client.get("/api/agent/runs").json()["runs"] if r["run_id"] == final["run_id"])
+    assert row["scenario_id"] == "ecommerce" and "goal" in row  # the history list says which page a run belongs to

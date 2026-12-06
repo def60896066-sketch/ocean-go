@@ -1,10 +1,10 @@
 // Screenshot a page of the workbench after it has finished rendering, for plan documents and rehearsal notes.
 // Headless Chrome's own --screenshot flag fires before a streamed agent report arrives; this waits for a selector.
 //
-//   node scripts/screenshot_page.mjs <url> <out.png> [--wait "#agent-report .report-section"] [--width 1440] [--height 2400] [--settle 800] [--timeout 60]
+//   node scripts/screenshot_page.mjs <url> <out.png> [--wait ".stage-head h1"] [--width 1440] [--height 2400] [--settle 800] [--timeout 60]
 //
-// Example (open 迎客 and run its first example):
-//   node scripts/screenshot_page.mjs "http://127.0.0.1:8180/?scenario=gba_life&run=1" build/screens/gba.png
+// Example (open the 迎客 capability):
+//   node scripts/screenshot_page.mjs "http://127.0.0.1:8180/#/post" build/screens/gba.png --wait "#agent-run"
 //
 // Starts Chrome with its own temporary profile on a random debugging port, drives it over the DevTools protocol
 // (Node 22 or newer: uses the built-in WebSocket), waits until the selector has at least one match, captures the
@@ -20,7 +20,7 @@ if (!url || !out) {
   console.error("usage: node scripts/screenshot_page.mjs <url> <out.png> [--wait selector] [--width n] [--height n] [--settle ms] [--timeout s]");
   process.exit(2);
 }
-const waitSelector = option("--wait", "#agent-report .report-section");
+const waitSelector = option("--wait", ".stage-head h1");
 const width = Number(option("--width", 1440));
 const height = Number(option("--height", 2400));
 const settle = Number(option("--settle", 800));

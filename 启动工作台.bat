@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 rem Ocean go 工作台：双击启动，浏览器打开 http://127.0.0.1:8180/
 rem 用项目自己的 .venv 解释器（PATH 上的 python 是 LibreOffice 自带的，没有 FastAPI）；
 rem PYTHONPATH 指到本目录，这样在哪个目录双击都能起。
@@ -11,7 +12,5 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-rem 4 秒后自动用默认浏览器打开工作台（给服务留出启动时间）
-start "" /min cmd /c "timeout /t 4 /nobreak >nul & start http://127.0.0.1:8180/"
-".venv\Scripts\python.exe" -m app.pipeline serve --port 8180
+".venv\Scripts\python.exe" -m app.pipeline serve --port 8180 --open
 pause

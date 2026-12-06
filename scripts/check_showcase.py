@@ -49,7 +49,7 @@ def main() -> int:
 
     traces = list(json.loads((WB / "traces.json").read_text(encoding="utf-8")).values())
     traces += [json.loads((WB / name).read_text(encoding="utf-8"))["trace"]
-               for name in ("research.json", "research-trade.json", "research-kindle.json")]
+               for name in ("research.json", "research-trade.json", "research-kindle.json", "launch.json")]
     manifest = WB / "plus-manifest.json"  # the open-world example and the reruns of its follow-ups (prepare-plus.py)
     plus = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
     examples = {name: json.loads((WB / f"{name}.json").read_text(encoding="utf-8"))["trace"]

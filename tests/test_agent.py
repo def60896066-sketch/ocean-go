@@ -167,6 +167,7 @@ class FakeLLM:
         self.reports = list(reports)
         self.planner_fails = planner_fails
         self.planner_round = 0
+        self.draft_calls = 0
         self.writer_calls = 0
 
     def __call__(self, method, url, headers, params, body, timeout):
@@ -182,9 +183,12 @@ class FakeLLM:
             if not calls:
                 return 200, {"choices": [{"message": {"content": "证据够了，报告突出质地与外箱。"}}]}
             return 200, {"choices": [{"message": {"content": "", "tool_calls": [{"id": f"c{i}", "type": "function", "function": {"name": n, "arguments": json.dumps(a, ensure_ascii=False)}} for i, (n, a) in enumerate(calls)]}}]}
+        prompt = body["messages"][-1]["content"]
+        if "【改写范围】" in prompt:
+            self.draft_calls += 1
+            return 503, {"error": "draft generation unavailable in this fixture"}
         self.writer_calls += 1
         behaviour = self.reports.pop(0) if self.reports else "bad"
-        prompt = body["messages"][-1]["content"]
         evidence = json.loads(prompt.split("【证据列表】\n", 1)[1].splitlines()[0])
         first = evidence[0]["id"]
         cite = first if behaviour == "good" else "NOPE-1"
@@ -269,6 +273,7 @@ def test_llm_planner_tool_calls_are_executed_and_report_validates(make_agent):
     assert tools[:3] == ["market_insight", "mismatch_card", "ask_veterans"]
     assert any(e["type"] == "guardrail" for e in events)  # claim_check and localize_copy were required and added
     assert "localize_copy" in tools
+    assert llm.draft_calls == 1
     assert final["report"]["writer"] == "llm" and final["validation"]["ok"]
 
 

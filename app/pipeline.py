@@ -2,7 +2,7 @@
 
     python -m app.pipeline build              data -> hashtag counts -> models -> cached insights
     python -m app.pipeline build --retrain    same, retraining the sentiment models
-    python -m app.pipeline serve [--port 8000]
+    python -m app.pipeline serve [--port 8000] [--open]
 
 Stage 1 writes build/voice.parquet; stage 2 writes build/models/; stage 3 writes build/insights/.
 The grid below is precomputed so the first click in the workbench is instant; any other market and
@@ -79,10 +79,32 @@ def build(retrain: bool = False, skip_data: bool = False, rows: int = 40_000, re
     print(f"build finished in {time.time() - started:.0f}s")
 
 
-def serve(host: str, port: int) -> None:
+def serve(host: str, port: int, *, open_browser: bool = False) -> None:
     import uvicorn
 
-    uvicorn.run("app.main:app", host=host, port=port)
+    if not open_browser:
+        uvicorn.run("app.main:app", host=host, port=port)
+        return
+
+    import threading
+    import webbrowser
+
+    browser_host = {"0.0.0.0": "127.0.0.1", "::": "[::1]"}.get(host, host)
+    if ":" in browser_host and not browser_host.startswith("["):
+        browser_host = f"[{browser_host}]"
+
+    class WorkbenchServer(uvicorn.Server):
+        async def startup(self, sockets=None):
+            await super().startup(sockets=sockets)
+            if self.started:
+                bound_port = self.servers[0].sockets[0].getsockname()[1]
+                url = f"http://{browser_host}:{bound_port}/"
+                threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+
+    server = WorkbenchServer(uvicorn.Config("app.main:app", host=host, port=port))
+    server.run()
+    if not server.started:
+        raise SystemExit(1)
 
 
 def main() -> int:
@@ -94,11 +116,12 @@ def main() -> int:
     parser.add_argument("--rows", type=int, default=40_000)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--open", action="store_true", help="open the workbench after the server is ready")
     args = parser.parse_args()
     if args.command == "build":
         build(retrain=args.retrain, skip_data=args.skip_data, rows=args.rows, refresh=args.refresh)
     else:
-        serve(args.host, args.port)
+        serve(args.host, args.port, open_browser=args.open)
     return 0
 
 

@@ -38,8 +38,8 @@ def flow(monkeypatch):
     return browser(settings), calls
 
 
-def begin_login(client):
-    response = client.get("/auth/zhihu/login")
+def begin_login(client, return_to="/"):
+    response = client.get("/auth/zhihu/login", params={"return_to": return_to})
     target = urlsplit(response.headers["location"])
     query = parse_qs(target.query)
     assert response.status_code == 303 and target.netloc == "openapi.zhihu.com" and target.path == "/authorize"
@@ -67,19 +67,29 @@ def test_login_logout_and_token_exchange(flow):
     assert client.post("/auth/zhihu/logout").status_code == 403
     assert client.post("/auth/zhihu/logout", headers={"X-Ocean-Auth": "logout"}).status_code == 204
     assert client.get("/auth/zhihu/session").json()["user"] is None
-    assert client.get(CALLBACK, params={"state": state, "authorization_code": "provider-code"}).headers["location"] == "/?zhihu_login=state"
+    assert client.get(CALLBACK, params={"state": state, "authorization_code": "provider-code"}).headers["location"] == "/?zhihu_login=expired"
     assert len(calls) == 2
 
 
-@pytest.mark.parametrize("state", [None, "wrong"])
-def test_rejects_missing_or_wrong_state_before_exchange(flow, state):
+@pytest.mark.parametrize(("state", "outcome"), [(None, "missing_state"), ("wrong", "state")])
+def test_rejects_missing_or_wrong_state_without_consuming_valid_attempt(flow, state, outcome):
     client, calls = flow
-    begin_login(client)
+    valid_state = begin_login(client, return_to="/workbench?case=trade")
     params = {"authorization_code": "provider-code"}
     if state is not None:
         params["state"] = state
-    assert client.get(CALLBACK, params=params).headers["location"] == "/?zhihu_login=state"
+    assert client.get(CALLBACK, params=params).headers["location"] == f"/workbench?case=trade&zhihu_login={outcome}"
     assert calls == []
+    params["state"] = valid_state
+    assert client.get(CALLBACK, params=params).headers["location"] == "/workbench?case=trade&zhihu_login=ok"
+
+
+@pytest.mark.parametrize("target", ["//external.example/workbench", "https://external.example/", "/api/health"])
+def test_login_cannot_redirect_away_from_workbench(flow, target):
+    client, _ = flow
+    state = begin_login(client, return_to=target)
+    callback = client.get(CALLBACK, params={"state": state, "authorization_code": "provider-code"})
+    assert callback.headers["location"] == "/?zhihu_login=ok"
 
 
 def test_session_ends_at_token_expiry(flow, monkeypatch):

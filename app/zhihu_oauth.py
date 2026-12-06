@@ -5,7 +5,7 @@ import hmac
 import logging
 import secrets
 from time import monotonic
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
 import httpx
 from fastapi import APIRouter, Request, Response
@@ -20,6 +20,7 @@ PENDING_COOKIE = "ocean_zhihu_login"
 SESSION_COOKIE = "ocean_zhihu_session"
 PENDING_TTL = 600
 HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+WORKBENCH_PATHS = {"/", "/index.html", "/workbench", "/workbench/", "/workbench/details"}
 
 
 def callback_origin(uri: str) -> str:
@@ -47,6 +48,19 @@ def provider_data(response: httpx.Response) -> dict:
     if not isinstance(body, dict) or body.get("code") not in (None, 0, 20000, "0", "20000"):
         raise ValueError("Invalid Zhihu response")
     return body["data"] if isinstance(body.get("data"), dict) else body
+
+
+def workbench_target(value: str) -> str:
+    # Keep only known workbench paths and reconstruct the query for a same-origin redirect.
+    try:
+        url = urlsplit(value)
+    except ValueError:
+        return "/"
+    if url.scheme or url.netloc or url.path not in WORKBENCH_PATHS:
+        return "/"
+    query = urlencode([(key, value) for key, value in parse_qsl(url.query, keep_blank_values=True)
+                       if key != "zhihu_login"])
+    return f"{url.path}?{query}" if query else url.path
 
 
 async def fetch_identity(settings: Settings, code: str) -> tuple[dict, int]:
@@ -95,7 +109,7 @@ def create_router(settings: Settings) -> APIRouter:
     enabled = bool(settings.zhihu_oauth_app_id and settings.zhihu_oauth_app_key and origin)
     secure = origin.startswith("https:")
     # Each entry is (expiry, value). The app runs in one process with one event loop.
-    pending: dict[str, tuple[float, str]] = {}
+    pending: dict[str, tuple[float, tuple[str, str]]] = {}
     sessions: dict[str, tuple[float, dict]] = {}
     cookie_options = {"path": AUTH_PATH, "httponly": True, "secure": secure, "samesite": "lax"}
 
@@ -106,19 +120,22 @@ def create_router(settings: Settings) -> APIRouter:
                 if expiry <= now:
                     del entries[key]
 
-    def complete(outcome: str) -> RedirectResponse:
-        response = RedirectResponse(f"/?zhihu_login={outcome}", status_code=303, headers=HEADERS)
-        response.delete_cookie(PENDING_COOKIE, **cookie_options)
+    def complete(outcome: str, target: str = "/", *, clear_attempt: bool = False) -> RedirectResponse:
+        separator = "&" if "?" in target else "?"
+        response = RedirectResponse(f"{target}{separator}zhihu_login={outcome}", status_code=303, headers=HEADERS)
+        if clear_attempt:
+            response.delete_cookie(PENDING_COOKIE, **cookie_options)
         return response
 
     @router.get("/login")
-    async def login(request: Request) -> Response:
+    async def login(request: Request, return_to: str = "/") -> Response:
+        target = workbench_target(return_to)
         if not enabled:
-            return complete("unavailable")
+            return complete("unavailable", target)
         prune()
         pending.pop(request.cookies.get(PENDING_COOKIE, ""), None)
         key, state = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-        pending[key] = (monotonic() + PENDING_TTL, state)
+        pending[key] = (monotonic() + PENDING_TTL, (state, target))
         query = urlencode({"response_type": "code", "redirect_uri": settings.zhihu_oauth_redirect_uri,
                            "app_id": settings.zhihu_oauth_app_id, "state": state})
         response = RedirectResponse(f"{PROVIDER}/authorize?{query}", status_code=303, headers=HEADERS)
@@ -130,24 +147,31 @@ def create_router(settings: Settings) -> APIRouter:
         if not enabled:
             return complete("unavailable")
         prune()
-        attempt = pending.pop(request.cookies.get(PENDING_COOKIE, ""), None)
+        pending_key = request.cookies.get(PENDING_COOKIE, "")
+        attempt = pending.get(pending_key)
+        if attempt is None:
+            return complete("expired")
+        _, (state, target) = attempt
         query = request.query_params
-        if "error" in query:
-            return complete("cancelled")
         states = query.getlist("state")
-        if not attempt or len(states) != 1 or not hmac.compare_digest(attempt[1].encode(), states[0].encode()):
-            return complete("state")
+        if not states:
+            return complete("cancelled" if "error" in query else "missing_state", target)
+        if len(states) != 1 or not hmac.compare_digest(state.encode(), states[0].encode()):
+            return complete("state", target)
+        del pending[pending_key]
+        if "error" in query:
+            return complete("cancelled", target, clear_attempt=True)
         codes = query.getlist("authorization_code") + query.getlist("code")
         if len(codes) != 1 or not codes[0].strip():
-            return complete("failed")
+            return complete("failed", target, clear_attempt=True)
         try:
             user, ttl = await fetch_identity(settings, codes[0])
         except (httpx.HTTPError, ValueError):
-            return complete("failed")
+            return complete("failed", target, clear_attempt=True)
         sessions.pop(request.cookies.get(SESSION_COOKIE, ""), None)
         key = secrets.token_urlsafe(32)
         sessions[key] = (monotonic() + ttl, user)
-        response = complete("ok")
+        response = complete("ok", target, clear_attempt=True)
         response.set_cookie(SESSION_COOKIE, key, max_age=ttl, **cookie_options)
         return response
 

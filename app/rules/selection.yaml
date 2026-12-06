@@ -1,0 +1,430 @@
+# 选品调研（2026-12-05）的口径和词典。app/selection.py 读这个文件。
+#
+# 这里的每个数字都是经验值，不是从数据里估出来的。页面会把用到的口径原样写出来；改之前想清楚理由。
+#
+# 词典的匹配方式和其他场景包一样（app/rule_engine.py 的 compile_keyword_pattern）：
+#   含 CJK 字符的关键词   按子串匹配
+#   其余关键词            按"词首边界 + 词干 + 任意词尾"匹配，写词干即可：wobb 命中 wobble、wobbly、wobbled
+#   negation              夸奖式的短语（no wobble、easy to install）。一条差评里某个问题的命中全部落在这些短语里，就不算提到这个问题
+# 英语词表对着评论库抽样核过（docs/选品调研链路说明_20261205.md）；德、日、法、西是起点词表，没有逐词核过。
+#
+# 这些词表只用在 1–2 星的差评上：差评里出现的 "fall" "screw" 才算问题，好评里出现的不算。
+
+version: v1
+
+estimate:
+  # 预估累计销量 = 评论数 ÷ 评论率。评论率按行业经验取 1%–5%：同样的评论数，按 5% 算出的销量少，按 1% 算出的多。
+  review_rate: [0.01, 0.05]
+  note: "预估累计销量 = 评论数 ÷ 评论率，评论率按行业经验取 1%–5%，是估算不是实测。没有上架日期，所以不算月销量。"
+
+sample:
+  min_in_band: 20        # 价格带里少于这么多竞品，市场结构不下结论
+  top_competitors: 50    # 讲「头部竞品里有多少在讲」时，看评论数排前 50 的竞品
+  min_pain_reviews: 30   # 提到这件商品的差评少于这么多条，先放宽到只看主体词，再放宽到类目级
+  min_pain_family: 5     # 一个问题簇至少这么多条，并且……
+  min_family_rate: 0.03  # ……它在差评里的占比，按 95% 置信区间的下限算，不低于这个数，才进入机会判断（app/selection.py wilson_low）
+  category_cap: 6000     # 类目级差评超过这么多条时随机抽这么多条来归类
+  max_listed: 40         # 报告里列出多少个竞品
+  max_quotes: 3          # 每个问题簇列几条原话
+
+opportunity:
+  # 痛点出现次数 × 竞品宣称覆盖度。覆盖度 = 评论数前 50 的竞品里，标题或卖点讲到对应卖点的比例。
+  gap_below: 0.20        # 不到 20% 在讲：空白点
+  crowded_above: 0.50    # 超过 50% 在讲：红海点；两者之间是可切入
+  labels:
+    gap: 空白点
+    entry: 可切入
+    crowded: 红海点
+  notes:
+    gap: 差评常提，头部竞品很少讲。先验证买家是否真的在意，再决定做不做。
+    entry: 差评常提，一部分竞品已经在讲。要切入就得比它们多拿出证据。
+    crowded: 差评常提，头部竞品普遍在讲。只有拿出别人没有的证据（如实测值、第三方测试）才有区分。
+  verify: "在目标平台按同款同价位再搜 20 个竞品，逐个核对标题和卖点里有没有讲「{direction}」、讲得有没有证据；再抽 30 条相关差评，确认是同一类问题。"
+  stop: "补样后这个问题的占比低于 3%，或者头部竞品都已经带着证据在讲，就放弃这个方向。"
+
+structure:
+  # 市场结构的三句判断，按价格带里的竞品数、前十名评论占比、前十名平均评分。都是经验阈值。
+  many_competitors: 300
+  few_competitors: 50
+  concentrated_top10: 0.45
+  fragmented_top10: 0.25
+  leader_rating_high: 4.5
+  leader_rating_low: 4.2
+  title_terms: 200      # 统计竞品标题高频词时，看评论数排前 200 的竞品
+  title_stopwords: [a, an, the, and, or, for, with, of, in, on, to, by, from, at, is, are, your, you, its, it, this, that, these, those, all, any, each,
+                    set, pack, piece, pieces, pcs, inch, inches, in, ft, feet, cm, mm, size, sizes, up, out, 'off', over, under, non, 'no', not, than,
+                    more, most, best, perfect, ideal, great, new, hot, sale, includes, including, included, design, designed, use, uses, suitable, fit, fits]
+
+# ---------------------------------------------------------------- 差评问题簇（硬装、家居等通用；美妆的方面见下面的 lexicon_aspects）
+# claims 只收「具体宣称」：泛词不算。实测（2026-12-05，壁挂置物架价格带内前 50 名）若把 sturdy、easy to install 这类泛词算进来，
+# 64% 的头部竞品都算「讲了承重」，承重就成了红海点；而写明承重值或 heavy duty 的只有两成左右，才是真正的空白。
+families:
+  installation:
+    label: 安装复杂、配件或说明不全
+    direction: 免打孔安装、配件齐全、图文安装说明
+    claims: ['\bno[- ]?drill', '\bwithout drilling\b', '\bdrill[- ]free', '\btool[- ]free', '\bno tools? (?:needed|required)\b',
+             '\bhardware (?:is )?included\b', '\ball (?:the )?(?:necessary |mounting |installation )?hardware\b', '\bmounting (?:hardware|kit|template)s?\b',
+             '\bscrews? (?:are )?included\b', '\binstructions? included\b', '\b(?:comes|comes with) with (?:all|everything|the (?:hardware|screws))',
+             '\btemplate included\b', '\bpre[- ]drilled', '\b(?:installation|assembly|install|setup) (?:instructions?|manual|guide)\b',
+             '\bstep[- ]by[- ]step', '\billustrated (?:instructions|manual|guide)', '\bnumbered (?:parts|hardware|pieces)', '\blabel(?:l)?ed parts\b']
+    keywords:
+      # mount 写成整词加几个变形：按词干匹配会命中 mountain；thin、rough 同理（think、things、roughly）
+      en: [drill, screw, hardware, install, assemble, instructions, instruction, template, bracket, =mount, mounted, mounting, mounts, hole, anchor, level, allen, wrench,
+           difficult to install, hard to install, hard to put together, difficult to assemble, tricky to install, missing screw, missing hardware,
+           missing parts, missing piece, not included, didn't include, does not include, doesn't come with, did not come with, poor instructions,
+           confusing instructions, no instructions, unclear instructions, vague instructions, one page instructions, not level]
+      zh: [安装, 打孔, 螺丝, 配件, 说明书, 零件, 缺件, 孔位, 安装复杂, 难装, 没有说明, 说明书太简单, 说明书不清]
+      de: [bohren, Bohrung, Schraub, Dübel, Montage, montieren, Befestigung, Halterung, Anleitung, Zubehör, befestigen, schwer zu montieren,
+           schwierig zu montieren, Schrauben fehlen, Teile fehlen, Montageanleitung, befestigt]
+      fr: [percer, perçage, visser, fixation, monter, montage, notice, installation, installer, difficile à installer, difficile à monter,
+           vis manquantes, pièce manquante, pièces manquantes, mode d'emploi]
+      es: [taladrar, taladro, tornillo, fijación, montaje, montar, instrucciones, instalación, instalar, anclajes, difícil de instalar,
+           difícil de montar, faltan tornillos, pieza que falta, piezas que faltan]
+      ja: [取り付け, 取付, 取り付ける, 穴あけ, 穴開け, 穴をあけ, ネジ, ねじ, ビス, 説明書, 取説, 部品, 金具, 付属品, 取り付けに苦労, 取り付け不良, 取り付けれ]
+    negation:
+      en: [easy to install, easy install, easy installation, easily installed, installs easily, installed in minutes, simple to install,
+           straightforward to install, no drilling, no drill, drill-free, without drilling, all hardware included, hardware included,
+           everything you need, easy to assemble, easy assembly, clear instructions, easy to follow instructions, easy to follow]
+      zh: [安装简单, 安装方便, 易安装, 免打孔, 安装容易, 无需打孔, 说明书清晰, 安装轻松]
+      de: [leicht zu montieren, einfach zu montieren, leichte Montage, einfache Montage, ohne bohren, schnelle Montage, leicht zu installieren,
+           einfache Anleitung, kinderleicht zu montieren]
+      fr: [facile à installer, facile à monter, installation facile, montage facile, sans percer, facile d'installation, notice claire,
+           très facile à installer]
+      es: [fácil de instalar, fácil de montar, instalación fácil, montaje fácil, sin taladrar, sin perforar, instrucciones claras,
+           muy fácil de instalar]
+      ja: [取り付け簡単, 簡単に取り付け, 取り付けは簡単, 取り付けやすい, 簡単に取り付けた, 工具不要, 取り付けも簡単]
+  load_stability:
+    label: 承重不足、不稳固、容易掉
+    direction: 加固承重（写明承重值和测试方式）
+    claims: ['\bheavy[- ]duty', '\bweight (?:capacity|limit)s?\b', '\b(?:holds?|supports?|carries|bear|load)s? (?:up to )?\d', '\b\d+(?:\.\d+)?\s*(?:lbs?|pounds?|kg|kilograms?)\b',
+             '\breinforc', '\bthicken', '\b(?:load|weight)[- ]?tested\b', '\btested (?:to|with|at)\b', '\bsafety[- ]?rated']
+    keywords:
+      # fall、fell 写成整词（= 前缀）：按词干匹配会命中 false、fellow
+      en: [wobb, flims, unstabl, instabl, shaky, topple, sag, bend, bent, buckle, droop, loose, lean, tipping, tipped over, tip over,
+           =fall, =fell, falling, falls, collapse, snap, gives way, gave way, came apart, breaking, pull out of the wall, pulled out, off the wall, out of the wall,
+           hold the weight, weight limit, can't hold, cannot hold, doesn't hold, doesn't support, not support, doesn't stay, won't stay, does not stay,
+           moving around, slides around]
+      zh: [承重, 不稳, 晃动, 摇晃, 松动, 掉下, 塌, 弯了, 弯曲, 断裂, 倒了, 不结实, 不牢固, 承受不了, 东倒西歪, 摇摇欲坠]
+      de: [wackel, instabil, kippt, umkippen, umgekippt, fällt runter, fiel runter, fiel herunter, fällt ab, fiel ab, stürzte, abgestürzt,
+           durchbiegt, biegt sich, biegt durch, bricht, zerbrach, zerbrochen, trägt nicht, hält nicht, labil, kippt um, gebrochen]
+      fr: [vacille, vacillant, instable, tombe, tombé, tombée, chute, s'effondre, effondré, plie, plié, s'affaisse, casse, cassé, ne tient pas,
+           ne tient plus, ne supporte pas, supporte mal, bascule, a basculé, bancal]
+      es: [inestable, tambalea, se cae, cayó, caída, se vino abajo, se dobla, doblado, se rompe, se partió, se quebró, no aguanta, no soporta,
+           se inclina, cojea, flexiona, pandea, se movía, bambolea]
+      ja: [グラつく, ぐらつく, グラグラ, ぐらぐら, ガタつく, がたつく, ガタガタ, グラつき, ぐらつき, 耐荷重, 耐えない, 耐えれ, 支えきれ, 支えられ,
+           安定しない, 安定性, 折れ, 曲が, 外れ, 外れた, 落ち, 倒れ, 倒れた, 変形, ひずみ, よじれ]   # 壊れ、壊れた只归「用不久就坏」
+    negation:
+      en: [stays in place, stays put, holds firm, firmly in place, holds up well, no wobble, doesn't wobble, didn't wobble, doesn't fall,
+           didn't fall, never fell, has not fallen, haven't fallen, didn't collapse, doesn't tip]
+      zh: [很稳, 非常稳, 很牢固, 十分牢固, 不会掉, 没有掉, 稳固, 稳稳, 很稳当]
+      de: [fällt nicht, ist stabil, sehr stabil, sitzt fest, hält fest, wackelt nicht, stabil und]
+      fr: [ne tombe pas, n'est pas tombé, très stable, bien stable, tient bien, ne casse pas, bien stable]
+      es: [no se cae, no se ha caído, muy estable, se sostiene firme, aguanta bien, no se tambalea, bien estable]
+      ja: [グラつかない, ぐらつかない, ガタつかない, 安定している, 安定して, 落ちない, 落ちなかった, 倒れない, 倒れなかっ, 壊れなかっ, 折れなかっ]
+  fit_size:
+    label: 尺寸、容量与预期不符
+    direction: 尺寸适配（标明适配范围、尺寸图、多规格）
+    claims: ['\badjustable', '\badjusts?\b', '\bextends? (?:to|from)\b', '\bextendable\b', '\bexpandable\b', '\bfits? (?:most |all |any |standard |up to )?\d',
+             '\bcompatible with\b', '\buniversal fit', '\bmultiple sizes', '\bavailable in \d+ (?:sizes|colors)', '\bsize chart',
+             '\bmeasure(?:s|ments?)? (?:approximately |about |approx\.? )?\d', '\b(?:width|height|length|dimensions?)[: ]',
+             '\b\d+(?:\.\d+)?\s*(?:inch|in\b|inches|"|cm|centimeters?)']
+    keywords:
+      en: [too small, too big, too large, too short, too narrow, too wide, too long, too tiny, doesn't fit, does not fit, did not fit, don't fit,
+           didn't fit, won't fit, will not fit, barely fits, hardly fits, doesn't work with, not compatible, incompatible, wrong size, smaller than,
+           larger than, bigger than, shorter than, thinner than, narrower than, not as described, not as advertised, not what i expected,
+           not what was described, different size, size is wrong, size is off, size is incorrect, inaccurate size, inaccurate dimensions,
+           size discrepancy, misleading, undersized, runs small, run small, runs large, smaller than expected, bigger than expected, larger than expected]
+      zh: [太小, 太大, 太短, 太窄, 不合适, 不匹配, 不适合, 不符合, 装不进, 放不进, 放不下, 和描述不符, 与描述不符, 和图片不符, 比想象,
+           比预期, 比描述, 尺寸不符, 尺寸有误, 尺寸不对, 量少, 容量小]
+      de: [passt nicht, passte nicht, zu klein, zu groß, zu kurz, zu schmal, zu breit, zu eng, passt nicht in, falsche Größe, Größe stimmt nicht,
+           Maße stimmen nicht, nicht wie beschrieben, nicht wie abgebildet, kleiner als, größer als, kürzer als, fällt klein aus, fällt groß aus]
+      fr: [trop petit, trop grande, trop grand, trop court, trop étroit, trop large, ne convient pas, ne correspond pas, ne correspondait pas,
+           incompatible, mauvaise taille, pas la bonne taille, plus petit que, plus grand que, pas comme décrit, pas conforme, ne rentre pas,
+           ne s'adapte pas, beaucoup plus petit]
+      es: [demasiado pequeño, muy pequeño, demasiado grande, muy grande, demasiado corto, no cabe, no encaja, no es compatible, incompatible,
+           tamaño equivocado, mal tamaño, no corresponde, no coincide, más pequeño de lo, más grande de lo, no se adapta, no sirve para]
+      ja: [サイズが合わ, サイズは合わ, サイズ違い, 寸法, サイズ感, 小さすぎ, 大きすぎ, 短すぎ, 長すぎ, 細すぎ, 入らな, 入りません, 収まら,
+           合いません, 合わなかっ, 表記と違, 説明と違, 画像と違, 思っていたより, 想定より, イメージと違, サイズ間違い, 思ったより小さ]
+    negation:
+      en: [fits perfectly, perfect fit, fits great, fits well, fits nicely, exactly as described, just as described, true to size, exactly what i expected]
+      zh: [尺寸合适, 大小合适, 正合适, 很合适, 尺寸刚好, 和描述一致, 符合描述, 和图片一致]
+      de: [passt perfekt, passt gut, passt super, genau wie beschrieben, passt genau, passt einwandfrei]
+      fr: [convient parfaitement, taille parfaite, correspond à la description, conforme à la description, taille exacte, correspond bien]
+      es: [encaja perfecto, cabe perfectamente, tal como se describe, tamaño perfecto, tal como lo describen, exactamente como se describe]
+      ja: [サイズぴったり, サイズがちょうど, ちょうどいい, サイズはちょうど, ピッタリ, 表記通り, 説明通り, サイズ感もちょうど]
+  adhesive_mount:
+    label: 免打孔产品粘不住、脱落
+    direction: 免打孔但粘得住（材质说明、承重测试、适用墙面）
+    claims: ['\bstrong (?:adhesive|stick|sticky|suction)', '\bwaterproof adhesive', '\b(?:adhesive|sticker)s?\b[^.;]{0,40}\b\d+\s*(?:lbs?|pounds?|kg)\b',
+             '\b(?:works?|suitable|designed|made) (?:on|for) (?:most |all |smooth|painted|tile|tiles|drywall|glass|metal|wood|non[- ]porous)\b',
+             '\b(?:smooth|non[- ]porous|flat) surfaces?\b', '\bdamage[- ]free', '\bwall[- ]safe', '\breusable', '\bremovable without']
+    keywords:
+      en: [adhesive, sticker, sticky, stick to, sticks to, stuck, won't stick, doesn't stick, don't stick, didn't stick, not stick, stopped sticking,
+           =tape, tapes, taped, glue, glued, suction, command strip, command strips, velcro, peel, peeled, peeled off, peeling, came off, comes off, coming off,
+           kept coming off, keeps coming off, keep coming off, kept falling, keeps falling, pulled it off]
+      zh: [不粘, 粘不住, 粘不牢, 粘不紧, 贴不住, 贴不牢, 贴不紧, 背胶, 脱胶, 开胶, 掉胶, 胶水, 胶带, 胶条, 双面胶, 吸盘, 无痕贴, 魔术贴, 粘贴]
+      de: [Kleber, Klebestreifen, Klebeband, Klebefolie, Klebefläche, klebt nicht, haftet nicht, klebte nicht, haftete nicht, Saugnapf, Saugnäpfe,
+           Sauger, selbstklebend, löst sich, gelöst, löste sich, abgelöst, Klebestelle]
+      fr: [adhésif, adhésifs, adhesive, colle, collé, adhère, n'adhère pas, adhérait, ventouse, ventouses, se décolle, s'est décollé, décollé,
+           décolle, ruban adhésif, colle pas, n'a pas adhéré]
+      es: [adhesivo, adhesivos, adhesiva, pegamento, pega, no pega, no pegó, ventosa, ventosas, se despega, se despegó, despegado, despega,
+           cinta adhesiva, pegajoso, no se adhiere, adhiere]
+      ja: [粘着, 貼る, 貼れ, 貼り, はがれ, 剥がれ, 剥れ, 吸盤, 両面テープ, 糊, 接着, 接着剤, 付きません, つきません, 付かない, 貼り付け, 貼り付ける, 貼り直]
+    negation:
+      en: [sticks well, sticks nicely, stays stuck, stays on, stuck well, adheres well, adhered well, strong adhesive, very sticky, super sticky,
+           sticky enough, holds firmly, has not fallen off, haven't fallen, suction cups hold]
+      zh: [粘得很牢, 粘得牢, 粘得紧, 粘性强, 粘得很稳, 吸盘很牢, 吸得很牢, 贴得牢]
+      de: [klebt gut, klebt fest, haftet gut, haftet stark, haftet fest, klebt super, stark haftend, haftet zuverlässig]
+      fr: [adhère bien, adhère parfaitement, colle bien, adhésif puissant, bien adhéré, ventouse très puissante]
+      es: [pega bien, adhiere bien, adhesivo fuerte, muy pegajoso, ventosa potente, bien adherido]
+      ja: [しっかり粘着, 粘着力強い, 粘着力が強い, しっかり貼, ちゃんと貼, しっかり付]
+  material_quality:
+    label: 材质做工差
+    direction: 材质做工（材料、厚度、表面处理，写具体）
+    claims: ['\bstainless', '\bsolid wood', '\b(?:powder[- ]coated|forged|anodized|cast) (?:steel|iron|aluminum|metal)', '\b(?:steel|iron|aluminum|aluminium|brass|bamboo|oak|pine|ceramic|porcelain|silicone|borosilicate)\b',
+             '\babs\b', '\bbpa[- ]free', '\bfood[- ]grade', '\brust[- ]?proof', '\brust[- ]resistant', '\bwaterproof', '\bwater[- ]resistant',
+             '\bthick(?:ened|ness)?\b', '\bnon[- ]toxic', '\bscratch[- ]resistant', '\bsmooth (?:edges|finish|surface)', '\blead[- ]free', '\b(?:304|316) (?:stainless|steel)']
+    keywords:
+      en: [cheap, cheaply, =thin, thinner, rust, rusted, rusty, sharp edges, sharp edge, sharp corners, chipping, chipped, cracked, poor quality, low quality,
+           bad quality, terrible quality, shoddy, badly made, poorly made, badly designed, poorly designed, dented, scratched, =rough, roughness, blemish,
+           defective, defect, junk, poorly finished, badly finished, made of plastic, feels like plastic, thin plastic, cheap plastic, paint flaking,
+           paint chipping, paint peeling, uneven, poorly welded]
+      zh: [劣质, 廉价, 便宜货, 质量差, 品质差, 质量不好, 做工粗糙, 做工差, 粗糙, 毛刺, 划痕, 掉漆, 掉色, 生锈, 瑕疵, 有异味, 塑料感, 太薄, 单薄, 做工不好]
+      de: [billig, minderwertig, schlechte Qualität, Qualität lässt, Qualitätsmangel, Mängel, rostet, Rost, rostig, scharfe Kanten, scharfkantig,
+           abgeblättert, abgeplatz, verkratzt, Kratzer, Delle, Dellen, Beulen, schlecht verarbeitet, schlecht gearbeitet, mangelhaft, Billigware, Schrott]
+      fr: [mauvaise qualité, qualité médiocre, piètre, trop fin, trop fine, rouille, rouillé, bords tranchants, bord tranchant, écaillé, écaillée,
+           rayé, rayures, bosse, cabossé, mal fini, mal fabriqué, défectueux, défectueuse]
+      es: [mala calidad, pésima calidad, baratísimo, demasiado delgado, óxido, oxidado, bordes afilados, borde afilado, descascarillado, rayado,
+           rayones, abollado, mal acabado, mal hecho, mal fabricado, defectuoso, cutre]
+      ja: [安っぽい, チープ, 質が悪い, 品質が悪い, 作りが粗い, 作りが雑, 造りが甘い, 薄すぎ, 錆, さび, 塗装, ザラザラ, バリ, 破損, 不良, 粗悪,
+           プラスチック感, 安物, 品質が悪かっ]
+    negation:
+      en: [good quality, great quality, high quality, nice quality, well made, well built, not cheap, doesn't feel cheap, no sharp edges,
+           feels solid, premium quality, excellent quality, top quality, solidly built, thick and sturdy]
+      zh: [质量好, 质量很好, 品质好, 做工精良, 做工好, 做工不错, 质感好, 手感好, 材质厚实, 厚实]
+      de: [gute Qualität, hochwertig, wertig, solide verarbeitet, gut verarbeitet, sauber verarbeitet, nicht billig, kein billiger]
+      fr: [bonne qualité, de bonne qualité, bonne facture, bien fini, bien fabriqué, de qualité]
+      es: [buena calidad, de buena calidad, bien acabado, bien hecho, robusto, resistente, de buena factura]
+      ja: [品質が良い, 品質がいい, 質が良い, 質がいい, 作りが良い, 作りがしっかり, 高級感, 上質]
+  durability:
+    label: 用不久就坏
+    direction: 耐用性（材质、结构、质保）
+    claims: ['\bdurable', '\blong[- ]lasting', '\bwarranty', '\blifetime', '\bguarantee', '\brust[- ]?proof', '\bweather[- ]?proof', '\bbuilt to last', '\byear[- ]round']
+    keywords:
+      en: [stopped working, stops working, quit working, no longer works, doesn't work anymore, does not work anymore, didn't last, doesn't last,
+           did not last, not last long, broke after, broken after, broke within, broke down, died after, broke the first, fell apart, fall apart,
+           falling apart, came apart, after a week, after a month, after two weeks, after 2 weeks, after a few weeks, after a few days,
+           within a week, within a month, within days, within weeks, worn out, wore out, wearing out, short lifespan]
+      zh: [用不了, 用不久, 没用几次, 没用多久, 用了几天, 用了一个月, 用了不到, 就坏了, 不能用了, 失灵, 老化, 寿命短, 不耐用]
+      de: [nach einer Woche, nach 2 Wochen, nach zwei Wochen, nach einem Monat, nach wenigen Wochen, nach wenigen Tagen, nach kurzer Zeit,
+           kaputt gegangen, ging kaputt, funktionierte nicht mehr, funktioniert nicht mehr, hält nicht lang, hielt nicht, nach einem halben Jahr,
+           schon kaputt]
+      fr: [au bout d'une semaine, au bout de 2 semaines, au bout de quelques, au bout d'un mois, au bout de 15 jours, ne fonctionne plus,
+           s'est cassé, a cassé, tombé en panne, a lâché, ne dure pas, n'a pas duré]
+      es: [a la semana, a los pocos días, al cabo de, después de un mes, en dos semanas, dejó de funcionar, se estropeó, se rompió, se ha roto,
+           se averió, no dura, no ha durado, duró poco]
+      ja: [1週間, 一週間, 1ヶ月, 一ヶ月, 数日, 数ヶ月, 2週間, 二週間, 半年, すぐ壊れ, 壊れた, 故障, 動かない, 動作しない, 使えなくな, 寿命, 長持ちしない, ダメになっ]
+    negation:
+      en: [still going strong, has lasted, have lasted, after a year of use, after a year still, after a year and]
+      zh: [用了很久, 用了一年多, 用了两年, 很耐用]
+      de: [hält seit, funktioniert seit, nach einem Jahr immer noch, seit einem Jahr]
+      fr: [fonctionne toujours, fonctionne encore, après un an, tient toujours]
+      es: [sigue funcionando, lleva un año, después de un año sigue]
+      ja: [1年以上, 1年経っ, 何年も, 長持ち, ずっと使]
+
+# 评论库场景词典（ecommerce.yaml 的 lexicon）里已有的 13 个方面，在差评里同样算问题簇。
+# opportunity: false 的（运费时效、客服、价格）只进「发现」，不进机会判断：它们不是产品差异化的方向。
+lexicon_aspects:
+  skin_reaction: {opportunity: true, direction: 温和配方与敏感肌测试（写清成分、测试和适用人群）}
+  efficacy: {opportunity: true, direction: 功效证据（人体测试、对比数据、见效周期）}
+  texture_feel: {opportunity: true, direction: 质地肤感（清爽度、吸收速度、是否黏腻）}
+  scent: {opportunity: true, direction: 气味（香型、浓淡、无香选项）}
+  packaging: {opportunity: true, direction: 包装（运输防压防撞加固、泵头防漏）}
+  shipping_delivery: {opportunity: false, direction: ""}
+  size_quantity: {opportunity: true, direction: 容量规格说清楚（净含量、用量、能用多久）}
+  quality: {opportunity: true, direction: 材质做工（材料、厚度、表面处理，写具体）}
+  authenticity: {opportunity: true, direction: 正品与新鲜度凭证（批号、保质期、授权）}
+  customer_service: {opportunity: false, direction: ""}
+  longevity: {opportunity: true, direction: 耐用性（材质、结构、质保）}
+  appearance_design: {opportunity: true, direction: 外观设计（尺寸、颜色、收纳与便携）}
+  price: {opportunity: false, direction: ""}
+lexicon_claims:
+  skin_reaction: ['\bhypoallergenic', '\bfor sensitive skin', '\bsensitive[- ]skin', '\bfragrance[- ]free', '\bdermatolog', '\balcohol[- ]free',
+                   '\bparaben[- ]free', '\bgentle', '\bnon[- ]?comedogenic', '\bsulfate[- ]free']
+  efficacy: ['\bclinically', '\bclinically tested\b', '\b(?:tested|proven)\b', '\bvisible (?:results|in|reduction)', '\b\d+%\s*(?:of )?(?:users?|women|participants|saw|noticed)']
+  texture_feel: ['\blightweight', '\bnon[- ]?greasy', '\bfast[- ]absorb', '\babsorbs quickly', '\bquick[- ]absorb', '\bsilky', '\bnon[- ]?sticky', '\bhydrating gel']
+  scent: ['\bfragrance[- ]free', '\bunscented', '\bsoothing scent', '\blight scent', '\bpleasant scent', '\bnice scent', '\bscented']
+  packaging: ['\bpump', '\bleak[- ]?proof', '\bairless', '\bspill[- ]?proof', '\btravel[- ]friendly', '\bbubble[- ]wrap', '\bfoam', '\bsecurely (?:packed|packaged)',
+              '\bsturdy (?:box|packaging)', '\breinforced (?:box|packaging|corners|packaging)', '\bprotective (?:packaging|foam|box)', '\bwell[- ]packed', '\bsafely (?:packed|packaged)']
+  size_quantity: ['\b\d+(?:\.\d+)?\s*(?:ml|ml\b|fl\.? ?oz\.?|ounces?|oz\.?)\b', '\bvalue size', '\b(?:2|two|3|three)[- ]pack\b', '\bjumbo', '\bset of \d']
+  quality: ['\bpremium', '\bhigh[- ]quality', '\borganic', '\bnatural', '\bvegan', '\bcruelty[- ]free', '\bmade in (?:usa|korea|japan|france|italy)', '\bgmp', '\bfda', '\bdermatolog']
+  authenticity: ['\bauthentic', '\bgenuine', '\bfresh', '\bexpiry', '\bexpiration', '\bbatch', '\bauthorized', '\bofficial']
+  longevity: ['\blong[- ]lasting', '\ball[- ]day', '\b\d+\s*hours?\b', '\bsmudge[- ]?proof', '\btransfer[- ]?proof', '\bwaterproof']
+  appearance_design: ['\bsleek', '\bcompact', '\bportable', '\btravel', '\bmini', '\bcute', '\belegant', '\bstylish', '\bergonomic']
+
+# 竞品标题里认出的卖点在页面上用的短名。问题簇的 label 是差评的说法（安装复杂、配件或说明不全），不适合当卖点词。
+claim_labels:
+  installation: 免打孔与配件说明
+  load_stability: 承重
+  fit_size: 尺寸适配
+  adhesive_mount: 粘胶固定
+  material_quality: 材质
+  durability: 耐用
+  skin_reaction: 温和配方
+  efficacy: 功效
+  texture_feel: 质地
+  scent: 气味
+  packaging: 包装
+  size_quantity: 容量规格
+  quality: 品质
+  authenticity: 正品与新鲜度
+  longevity: 持久
+  appearance_design: 外观
+
+# ---------------------------------------------------------------- 两套问题簇按类目分工（它们有重叠：规则词簇的「材质做工」对词典的 quality）
+# 没登记的类目按 hard 处理。
+family_sets:
+  hard:       # 家居、家装、厨具、庭院、无线数码、服饰、运动、宠物等硬装和通用商品
+    rule: [installation, load_stability, fit_size, adhesive_mount, material_quality, durability]
+    lexicon: [packaging, shipping_delivery, customer_service, price, appearance_design, efficacy]
+    directions:   # 词典方面的方向是按美妆写的；放在硬装商品上说法不对的，在这里改写
+      efficacy: 功能效果（写明适用场景、实测结果）
+  beauty:     # 美妆、药妆日用、食品：靠评论库的 13 维词典
+    rule: []
+    lexicon: [skin_reaction, efficacy, texture_feel, scent, packaging, shipping_delivery, size_quantity, quality, authenticity, customer_service,
+              longevity, appearance_design, price]
+subject_sets:
+  beauty: beauty
+  drugstore: beauty
+  grocery: beauty
+
+# ---------------------------------------------------------------- 中文商品名 → 英文检索词（没配大模型时用；配了就以大模型翻译为准）
+# head 是商品的主体词（命中任意一个即算相关），modifiers 是限定词（每个都要命中）。写的是英文词干或词，不分大小写。
+modifiers:
+  面部: [face, facial, skin, skincare]
+  壁挂: [wall, floating, mounted]
+  挂墙: [wall, floating, mounted]
+  免打孔: [no drill, adhesive]
+  承重: [heavy duty]
+  不锈钢: [stainless]
+  折叠: [fold]
+  可折叠: [fold]
+  可调节: [adjustable]
+  伸缩: [extendable, retractable]
+  便携: [portable]
+  大容量: [large]
+  加厚: [thick]
+  防水: [waterproof]
+  静音: [quiet]
+  电动: [electric]
+  手动: [manual]
+  无线: [wireless]
+  蓝牙: [bluetooth]
+  儿童: [kids]
+  婴儿: [baby]
+  宠物: [pet]
+  猫用: [cat]
+  狗用: [dog]
+  厨房: [kitchen]
+  浴室: [bathroom]
+  卧室: [bedroom]
+  客厅: [living room]
+  桌面: [desk]
+  车载: [car]
+  户外: [outdoor]
+  吸壁式: [wall]
+  落地: [floor]
+  悬挂式: [hanging]
+# 检索词只对着商品标题判，不看卖点：实测把卖点算进来后，保温杯、CD 包都因为卖点里有一句 wall mount 被当成壁挂置物架（2026-12-05）。
+# 主体词宁可收窄：「置物架」若收 rack、organizer，会带进工具架、帽架、毛巾架；抽 28 个标题看，只收 shelf 一族约七成对题，
+# 其余是浴室置物架、毛巾架这类相邻品，页面会写明。
+heads:
+  # not：标题里出现这些词的不算这个商品（shelf bracket 是配件，不是置物架）
+  置物架: {head: [shelf, shelves, shelving], not: [bracket, brackets, liner, liners, clip, clips, paper, hook, hooks]}
+  收纳架: {head: [shelf, shelves, rack, organizer], not: [bracket, brackets, liner, liners]}
+  收纳盒: {head: [storage box, storage bin, container, organizer]}
+  收纳袋: {head: [storage bag, pouch, organizer]}
+  收纳: {head: [storage, organizer]}
+  花洒: {head: [shower head]}
+  毛巾架: [towel bar, towel rack, towel holder]
+  挂钩: [hook, hooks]
+  # essence 不收：它是个品牌名（essence cosmetics），会把睫毛膏带进来（2026-12-05 实测）
+  精华: {head: [serum], not: [breast, scalp, hair, lash, brow, mascara]}
+  面霜: [cream, moisturizer]
+  面膜: [mask]
+  眼霜: [eye cream]
+  乳液: [lotion, moisturizer]
+  防晒: [sunscreen]
+  洗发水: [shampoo]
+  护发素: [conditioner]
+  沐浴露: [body wash]
+  身体乳: [body lotion]
+  牙刷: [toothbrush]
+  水牙线: [water flosser]
+  漱口水: [mouthwash]
+  耳机: [earbuds, earphone, headphone]
+  充电宝: [power bank]
+  数据线: [cable]
+  手机壳: [phone case]
+  支架: [stand, mount, holder]
+  台灯: [lamp]
+  灯串: [lights]
+  风扇: [fan]
+  加湿器: [humidifier]
+  枕头: [pillow]
+  被子: [blanket, comforter, duvet]
+  四件套: [sheets, bedding]
+  床单: [sheets]
+  窗帘: [curtain, curtains]
+  地毯: [rug, carpet, mat]
+  地垫: [mat]
+  水杯: [cup, bottle, tumbler]
+  保温杯: [insulated bottle, tumbler]
+  餐具: [utensil, cutlery]
+  刀: [knife]
+  砧板: [cutting board]
+  保鲜盒: [food container, lunch box]
+  衣架: [hanger]
+  鞋架: [shoe rack, shoe organizer]
+  书架: [bookshelf, bookcase]
+  镜子: [mirror]
+  花盆: [planter, pot]
+  瑜伽垫: [yoga mat]
+  背包: [backpack]
+  帽子: [hat, cap]
+  袜子: [socks]
+  手链: [bracelet]
+  项链: [necklace, pendant]
+  耳环: [earrings]
+  猫砂盆: [litter box]
+  狗窝: [dog bed]
+  牵引绳: [leash]
+  吹风机: [hair dryer]
+  化妆包: [makeup bag]
+  化妆刷: [makeup brush]
+  纸巾盒: [tissue]
+  皂液器: [soap dispenser]
+  刷子: [brush]
+  抹布: [cloth, towel]
+  拖把: [mop]
+
+# ---------------------------------------------------------------- 评论类目：这件商品的差评去评论库的哪个类目里找
+# 没有登记的商品，再看场景包的主题词（家居、美妆……）；都认不出时页面让人选。
+head_subjects:
+  home: [置物架, 收纳架, 收纳盒, 收纳袋, 收纳, 毛巾架, 挂钩, 台灯, 灯串, 风扇, 加湿器, 枕头, 被子, 四件套, 床单, 窗帘, 地毯, 地垫, 镜子, 衣架, 鞋架, 书架,
+         纸巾盒, 皂液器, 刷子, 抹布, 拖把, 支架]
+  home_improvement: [花洒]
+  kitchen: [水杯, 保温杯, 餐具, 刀, 砧板, 保鲜盒]
+  beauty: [精华, 面霜, 面膜, 眼霜, 乳液, 防晒, 洗发水, 护发素, 沐浴露, 身体乳, 吹风机, 化妆包, 化妆刷]
+  drugstore: [牙刷, 水牙线, 漱口水]
+  wireless: [耳机, 充电宝, 数据线, 手机壳]
+  lawn_and_garden: [花盆]
+  sports: [瑜伽垫]
+  apparel: [背包, 帽子, 袜子, 手链, 项链, 耳环]
+  pet_products: [猫砂盆, 狗窝, 牵引绳]
+
+focus_words:
+  demand: [需求, 市场需求, 搜索, 热度, 销量, 需求量]
+  competition: [竞品数量, 竞争, 竞品, 对手, 集中度]
+  reviews: [评论情况, 评论, 评分, 口碑, 星级]
+  pains: [痛点, 差评, 消费者痛点, 抱怨, 不满]

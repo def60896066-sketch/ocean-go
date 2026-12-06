@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "stages": [
+    {
+      "id": "select",
+      "name": "选品",
+      "decision": "这类货值不值得做，从哪个点切进去",
+      "output": "值得先验证的差异化方向",
+      "next": "带着方向去调研买家"
+    },
+    {
+      "id": "buyer",
+      "name": "调研买家",
+      "decision": "当地买家在意什么，商品页先讲哪个卖点",
+      "output": "一个有买家原话支撑的卖点",
+      "next": "带着卖点去写稿"
+    },
+    {
+      "id": "write",
+      "name": "写稿",
+      "decision": "把卖点写成本地语言，查过风险再上架",
+      "output": "能直接用的稿子，每句带中文意思，外加发布前检查结果",
+      "next": "换上去测一测"
+    },
+    {
+      "id": "ship",
+      "name": "测试发布",
+      "decision": "新稿值不值得换上，发到哪、怎么发",
+      "output": "采用还是退回的决定，各渠道的发布建议",
+      "next": "用另一个卖点再来一轮"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "selection_report",
+      "name": "选品结论",
+      "hint": "带着这个类目的方向继续做"
+    },
+    {
+      "id": "selling_point",
+      "name": "选定的卖点",
+      "hint": "用这个卖点写稿"
+    },
+    {
+      "id": "inquiry_brief",
+      "name": "询盘分析",
+      "hint": "按这个分析写回信"
+    },
+    {
+      "id": "draft",
+      "name": "写好的稿子",
+      "hint": "拿这份稿子去测试或发布"
+    },
+    {
+      "id": "review_focus",
+      "name": "评论里看到的问题",
+      "hint": "带着它去调研卖点或写稿"
+    },
+    {
+      "id": "check_result",
+      "name": "文案检查结果",
+      "hint": "按它改写一版"
+    }
+  ],
+  "features": {
+    "reviews": {
+      "ready": true,
+      "name": "评论数据",
+      "hint": "评论数据还没准备好。在项目目录运行 python -m app.pipeline build，大约 8 分钟。"
+    },
+    "llm": {
+      "ready": true,
+      "name": "AI 写稿",
+      "hint": "还没有接上 AI 写稿，所以只能给中文建议，不能生成外文稿。接上以后重开服务即可。"
+    },
+    "zhihu": {
+      "ready": true,
+      "name": "知乎经验",
+      "hint": "还没有接上知乎，看不到过来人的经验。"
+    }
+  },
+  "capabilities": [
+    {
+      "id": "selection",
+      "kind": "step",
+      "stage": "select",
+      "name": "选品调研",
+      "verb": "开始选品调研",
+      "summary": "写一句话，看清一个类目：竞品多不多、买家在骂什么、哪里还没人讲。",
+      "gain": "值得先验证的差异化方向，和支撑它的差评与竞品数据",
+      "needs": [
+        "reviews"
+      ],
+      "accepts": [],
+      "produces": [
+        "selection_report"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "selection"
+      ]
+    },
+    {
+      "id": "research",
+      "kind": "step",
+      "stage": "buyer",
+      "name": "卖点调研",
+      "verb": "开始调研",
+      "summary": "说清卖什么、去哪个站、想弄明白什么，帮你找出该先讲的卖点。",
+      "gain": "先讲哪个卖点，以及买家是怎么说的",
+      "needs": [],
+      "accepts": [
+        "selection_report",
+        "review_focus"
+      ],
+      "produces": [
+        "selling_point"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "insight",
+        "research"
+      ]
+    },
+    {
+      "id": "reviews",
+      "kind": "step",
+      "stage": "buyer",
+      "name": "买家评论",
+      "verb": "查看评论",
+      "summary": "当地买家在夸什么、骂什么，点开能看原话。",
+      "gain": "这个市场这个品类里，买家最在意的几件事",
+      "needs": [
+        "reviews"
+      ],
+      "accepts": [],
+      "produces": [
+        "review_focus"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "insight-body"
+      ]
+    },
+    {
+      "id": "mirror",
+      "kind": "step",
+      "stage": "buyer",
+      "name": "中外卖点对照",
+      "verb": "查看对照",
+      "summary": "同一个卖点，国内和目标市场的买家在意程度差在哪：该补哪个、收哪个。",
+      "gain": "该保留、该补上、该收起的卖点各是哪些",
+      "needs": [
+        "reviews"
+      ],
+      "accepts": [],
+      "produces": [
+        "review_focus"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "mismatch"
+      ]
+    },
+    {
+      "id": "compare",
+      "kind": "step",
+      "stage": "buyer",
+      "name": "市场对比",
+      "verb": "开始对比",
+      "summary": "几个市场放在一起看：差评集中在哪里，哪里有机会。",
+      "gain": "每个市场的差评排行和可以试的机会",
+      "needs": [
+        "reviews"
+      ],
+      "accepts": [],
+      "produces": [
+        "review_focus"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "compare"
+      ]
+    },
+    {
+      "id": "trade-research",
+      "kind": "step",
+      "stage": "buyer",
+      "name": "报价前调研",
+      "verb": "分析这封询盘",
+      "summary": "贴上采购商的询盘，看清报价前还要问清什么。",
+      "gain": "询盘里没说清的条件，和英文回信草稿",
+      "needs": [],
+      "accepts": [],
+      "produces": [
+        "inquiry_brief"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "trade"
+      ]
+    },
+    {
+      "id": "zhihu",
+      "kind": "step",
+      "stage": "buyer",
+      "name": "知乎经验",
+      "verb": "搜索",
+      "summary": "看做过这个市场的人，在知乎上是怎么说的。",
+      "gain": "能点回原文的过来人经验",
+      "needs": [
+        "zhihu"
+      ],
+      "accepts": [],
+      "produces": [],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "zhihu-search"
+      ]
+    },
+    {
+      "id": "listing",
+      "kind": "step",
+      "stage": "write",
+      "name": "上新商品",
+      "verb": "生成商品页稿",
+      "summary": "贴上商品文案，生成目标市场的商品页和社媒稿，发布前帮你查一遍。",
+      "gain": "能直接用的本地语言稿，每句带中文意思，外加发布前检查结果",
+      "needs": [],
+      "accepts": [
+        "selling_point",
+        "selection_report",
+        "review_focus",
+        "check_result"
+      ],
+      "produces": [
+        "draft"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "demo_landing": true,
+      "legacy": [
+        "agent",
+        "content"
+      ]
+    },
+    {
+      "id": "reply",
+      "kind": "step",
+      "stage": "write",
+      "name": "回询盘",
+      "verb": "写回信",
+      "summary": "贴上采购商的询盘，写一封把该问的都问到的英文回信。",
+      "gain": "一封英文回信，附中文意思和要问清的事项",
+      "needs": [],
+      "accepts": [
+        "inquiry_brief"
+      ],
+      "produces": [
+        "draft"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "foreign_trade"
+      ]
+    },
+    {
+      "id": "post",
+      "kind": "step",
+      "stage": "write",
+      "name": "写推广帖",
+      "verb": "生成推广帖",
+      "summary": "贴上服务介绍，生成面向港澳顾客的繁体推广帖。",
+      "gain": "一篇繁体推广帖，附中文意思和发布提醒",
+      "needs": [],
+      "accepts": [],
+      "produces": [
+        "draft"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "gba_life"
+      ]
+    },
+    {
+      "id": "copy-check",
+      "kind": "step",
+      "stage": "write",
+      "name": "检查一段文案",
+      "verb": "检查这段文案",
+      "summary": "只想先查风险：贴一段中文文案，看哪些说法要改。",
+      "gain": "要改的说法和原因，以及当地买家更想听什么",
+      "needs": [],
+      "accepts": [],
+      "produces": [
+        "check_result"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "content-check"
+      ]
+    },
+    {
+      "id": "distribute",
+      "kind": "step",
+      "stage": "ship",
+      "name": "分发建议",
+      "verb": "查看发布建议",
+      "summary": "发到哪、怎么发，发布前还要查什么。",
+      "gain": "各渠道的形式和要求，发布前的检查清单",
+      "needs": [
+        "reviews"
+      ],
+      "accepts": [
+        "draft"
+      ],
+      "produces": [],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "distribution"
+      ]
+    },
+    {
+      "id": "launch",
+      "kind": "workflow",
+      "stages": [
+        "buyer",
+        "write",
+        "ship"
+      ],
+      "name": "上新任务",
+      "verb": "开始",
+      "summary": "一个商品从调研、写稿到测试复盘，一步一步带着你做，每一步告诉你该拍板什么。",
+      "gain": "一个测过、复盘过的商品页要点",
+      "needs": [
+        "reviews"
+      ],
+      "accepts": [
+        "selection_report",
+        "review_focus"
+      ],
+      "produces": [
+        "selling_point"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "launch"
+      ]
+    },
+    {
+      "id": "history",
+      "kind": "global",
+      "name": "历史记录",
+      "summary": "打开以前做过的结果",
+      "needs": [],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": []
+    },
+    {
+      "id": "assistant",
+      "kind": "global",
+      "name": "出海助手",
+      "summary": "随口问一个出海问题",
+      "needs": [
+        "llm"
+      ],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": []
+    },
+    {
+      "id": "account",
+      "kind": "global",
+      "name": "知乎登录",
+      "summary": "登录知乎",
+      "needs": [],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": []
+    },
+    {
+      "id": "loop",
+      "kind": "reference",
+      "name": "Ocean go 是怎么工作的",
+      "summary": "每一环拿到什么、交出什么",
+      "needs": [],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "loop"
+      ]
+    },
+    {
+      "id": "story",
+      "kind": "reference",
+      "name": "跟着小林走一遍",
+      "summary": "一个一个人做跨境的卖家，是怎么走完这四步的",
+      "needs": [],
+      "enabled": true,
+      "rollout": 100,
+      "legacy": [
+        "story"
+      ]
+    }
+  ]
+}

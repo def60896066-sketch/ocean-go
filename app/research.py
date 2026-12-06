@@ -187,8 +187,37 @@ def build_open(task: dict, results: dict, evidence: dict) -> dict:
             "veterans_mode": veterans.get("mode"), "findings": []}
 
 
+SELECTION_QUESTIONS = ["价格带里的竞品是什么格局？", "同类商品的差评里反复出现哪些问题？", "哪些问题还没被头部竞品讲透？"]
+SELECTION_EXPERIMENT = ("从空白点和可切入的方向里挑一到两个，各做一版测试款上架；同一价格带、同一渠道，跑 4 周，"
+                        "记录各版的访问、加购和差评里对应问题的占比。")
+
+
+def build_selection(task: dict, results: dict, evidence) -> dict:
+    """The selection brief (step 3): what the negative reviews keep saying, which directions are open, what had to be
+    assumed or is missing, and what the next link of the chain receives. Every finding points at an evidence id the run
+    registered; what is missing is said, not filled in (selection.gaps)."""
+    from app import selection  # imported here: app.launch (needed below) sits beside this module's other users
+    from app.launch import LISTING_MARKETS
+
+    brief = task.get("selection") or {}
+    listings, structure, demand, pains = (results.get(key) or {} for key in ("selection_listings", "selection_structure", "selection_demand", "selection_pains"))
+    families = [row for row in pains.get("families") or [] if row.get("evidence_id") in evidence]
+    for row in families:
+        row["quotes"] = [quote for quote in row.get("quotes") or [] if quote.get("evidence_id") in evidence]
+    opportunities = [row for row in results.get("selection_opportunities") or [] if row.get("evidence_id") in evidence]
+    return {"goal": "selection", "decision": "选品调研", "questions": SELECTION_QUESTIONS, "question": task["question"],
+            "market_name": task["market_name"], "subject": task["category_name"], "brief": brief,
+            "scope": pains.get("scope_label") or "", "scope_rows": pains.get("negative") or 0, "findings": families,
+            "opportunities": opportunities, "listings": listings or None, "structure": structure or None, "demand": demand or None, "pains": pains or None,
+            "gaps": selection.gaps(brief, listings, structure, demand, pains), "handoff": selection.handoff(brief, opportunities, LISTING_MARKETS),
+            "metric": "首批测试款的加购率", "experiment": SELECTION_EXPERIMENT, "veterans_mode": (results.get("veterans") or {}).get("mode"),
+            "open_market": task.get("open_market"), "open_subject": task.get("open_subject")}
+
+
 def build(task: dict, results: dict, evidence: dict, *, question_aspects: tuple[str, ...] = ()) -> dict | None:
     goal = task.get("research_goal")
+    if goal == "selection" and task["scenario"] == "ecommerce":
+        return build_selection(task, results, evidence)
     if goal == "qualification" and task["scenario"] == "foreign_trade":
         return build_qualification(task, results, evidence)
     if goal == "market_select" and task["scenario"] == "ecommerce":

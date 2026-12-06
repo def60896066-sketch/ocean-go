@@ -28,13 +28,52 @@
  window.researchDemo = async line => (await data(researchFile(line))).preset;
  window.researchDemoFollowups = async runId => (await manifest()).defaults?.[runId] || [];
  const savedRuns = async () => {
-  const [retail, trade, kindle, original] = await Promise.all([data('research'), data('research-trade'), data('research-kindle'), data('traces')]);
+  const [retail, trade, kindle, original, launchData] = await Promise.all([data('research'), data('research-trade'), data('research-kindle'), data('traces'), data('launch').catch(() => null)]);
   const plus = await Promise.all((await plusNames()).map(name => data(name).catch(() => null)));
-  return [retail.trace, trade.trace, kindle.trace, ...plus.filter(Boolean).map(row => row.trace), ...Object.values(original)];
+  return [retail.trace, trade.trace, kindle.trace, ...(launchData ? [launchData.trace] : []), ...plus.filter(Boolean).map(row => row.trace), ...Object.values(original)];
+ };
+ // 上新任务：回放 prepare-launch.py 录下的同一条任务。只接受预置输入，每一步返回录制时的任务快照。
+ const launchState = { current: null, steps: [] };
+ const launchReplay = async (path, method, body) => {
+  const rec = await data('launch');
+  const snap = rec.snapshots;
+  const keep = (project, kind) => { launchState.current = project; launchState.steps.push({ at: project.updated_at, kind, payload: {} }); return json(project); };
+  if (method === 'GET' && path === '/api/launch/roles') {
+   return json({ ...rec.meta, demo_preset: rec.preset, demo_experiment: snap.started.experiment, demo_observation: rec.observation });
+  }
+  if (method === 'GET' && path === '/api/launch/projects') return json({ projects: launchState.current ? [launchState.current] : [] });
+  if (method === 'POST' && path === '/api/launch/projects') {
+   return equivalent(rec.preset, body, ['product_text', 'market', 'category', 'question', 'product_facts', 'current_lead']) ? keep(snap.created, 'create') : unavailable();
+  }
+  const match = path.match(/^\/api\/launch\/projects\/([\w-]+)(?:\/(\w+))?$/);
+  const p = launchState.current;
+  if (!match || !p || match[1] !== p.id) return unavailable();
+  const action = match[2];
+  if (method === 'GET' && !action) return json({ ...p, history: launchState.steps });
+  if (method === 'GET' && action === 'share') {
+   const decision = p.decisions?.[p.decisions.length - 1]?.decision;
+   return decision ? json(rec.shares[decision]) : unavailable();
+  }
+  if (method !== 'POST') return unavailable();
+  if (action === 'research') {
+   launchState.current = snap.researched;
+   launchState.steps.push({ at: snap.researched.updated_at, kind: 'research', payload: {} });
+   return streamOf([...rec.stream, { type: 'project', project: snap.researched }], event => event.type === 'tool_end' ? 650 : 120);
+  }
+  if (action === 'choose') return body.aspect === snap.chosen.hypothesis.aspect ? keep(snap.chosen, 'choose') : unavailable();
+  if (action === 'approve') return body.approved && body.revision === snap.chosen.revisions.at(-1).id ? keep(snap.approved, 'approve') : unavailable();
+  if (action === 'experiment') return keep(snap.started, 'experiment');
+  if (action === 'observations') {
+   const keys = Object.keys(rec.observation).filter(key => ['number', 'string'].includes(typeof rec.observation[key]));
+   return equivalent(rec.observation, body, keys) ? keep(snap.observed, 'observe') : unavailable();
+  }
+  if (action === 'decision') return Object.hasOwn(rec.decisions, body.decision) ? keep(rec.decisions[body.decision], 'decide') : unavailable();
+  return unavailable();
  };
  window.fetch = async (input, options={}) => {
    const u=new URL(typeof input==='string'?input:input.url,location.href); if(u.origin!==location.origin || !u.pathname.startsWith('/api/')) return nativeFetch(input,options);
    const path=u.pathname, method=(options.method||'GET').toUpperCase();
+   if(path.startsWith('/api/launch/')) return launchReplay(path, method, JSON.parse(options.body||'{}'));
    if(method==='POST' && path==='/api/agent/stream') {
     const body=JSON.parse(options.body||'{}');
     let trace;
@@ -106,27 +145,16 @@
    }
    const basic={'/api/health':'health','/api/catalog':'catalog','/api/loop':'loop'};
    if(basic[path]) return json(await data(basic[path]));
-   if(path==='/api/agent/runs') {const all=await savedRuns(); return json({runs:all.map(t=>({run_id:t.run_id,started_at:t.started_at,scenario:t.task.scenario_name,market:t.task.market_name,category:t.task.category_name,task:t.task.task,writer:t.report.writer,ok:t.validation.ok,seconds:t.seconds}))});}
+   if(path==='/api/agent/runs') {const all=await savedRuns(); return json({runs:all.map(t=>({run_id:t.run_id,started_at:t.started_at,scenario:t.task.scenario_name,scenario_id:t.task.scenario,goal:t.views?.research?.goal,market:t.task.market_name,category:t.task.category_name,task:t.task.task,writer:t.report.writer,ok:t.validation.ok,seconds:t.seconds}))});}
    if(path.startsWith('/api/agent/runs/')) {const all=await savedRuns(), t=all.find(t=>t.run_id===decodeURIComponent(path.split('/').pop())); return t?json(t):unavailable();}
    if(path==='/api/insights' && u.searchParams.get('market')==='JP' && u.searchParams.get('category')==='beauty') return json(await data('insight'));
    if(path==='/api/compare' && u.searchParams.get('category')==='beauty') return json(await data('compare'));
    if(path==='/api/distribution' && u.searchParams.get('market')==='JP' && u.searchParams.get('category')==='beauty') return json(await data('distribution'));
    return unavailable();
  };
+ // The page is drawn by the kernel after its data arrives (Ocean.start), so anything added to the chrome from here has to sit
+ // outside the top bar: a link back to the introduction lives in the footer.
  document.addEventListener('DOMContentLoaded',()=>{
-  const tools = document.querySelector('.chrome-tools');
-  if (tools) {
-   const about = document.createElement('a');
-   about.href = '/about';
-   about.className = 'pill-btn';
-   about.textContent = '产品介绍';
-   tools.prepend(about);
-  }
-  for(const id of ['agent-task','agent-copy','agent-inquiry','agent-question','agent-facts','product-text','zhihu-q']) {const e=document.getElementById(id); if(e){e.readOnly=true;e.title='线上演示回放录制好的运行，改输入需本地完整版';}}
-  for(const id of ['agent-market','agent-category','agent-llm','market','category','domestic','zhihu-search','zhihu-quota']) {const e=document.getElementById(id);if(e){e.disabled=true;e.title='展示模式，使用已填写的信息';}}
-  const zhihu = document.getElementById('zhihu-body');
-  if(zhihu) zhihu.textContent='线上演示不开放实时知乎查询（Access Secret 只放在服务端）。报告里的知乎原文来自录制时的真实调用，可逐条点开。';
-  const ownCopy=document.querySelector('[data-launch="own"]');
-  if(ownCopy) ownCopy.textContent='查看预填原文';
+  document.querySelector('.foot')?.insertAdjacentHTML('afterbegin','<a href="/about">← 介绍页</a>');
  });
 })();

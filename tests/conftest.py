@@ -20,3 +20,11 @@ for name in ("ZHIHU_MIN_INTERVAL_S", "ZHIHU_RETRY_WAIT_S", "ZHIHU_API_BASE", "ZH
 
 for name in CREDENTIALS:
     os.environ[name] = ""
+
+# 上新任务的 SQLite 不写进项目的 build/launch.db
+import tempfile  # noqa: E402
+
+os.environ["LAUNCH_DB"] = os.path.join(tempfile.mkdtemp(prefix="launch-"), "launch.db")
+
+# 选品调研的必应联想词：测试不访问网络（读缓存与否由各测试自己把缓存指到临时目录）
+os.environ["SELECTION_LIVE"] = "0"

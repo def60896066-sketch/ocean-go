@@ -64,8 +64,9 @@ class Agent:
             task["parent_run_id"] = str(payload["parent_run_id"])[:40]  # a follow-up that re-ran the task with one thing changed
         positioning = task["scenario"] == "ecommerce" and task.get("research_goal") == "positioning"
         # research briefs and the open world are planned by rules: their steps are fixed by the question, and the
-        # brief's structure depends on every one of them having run
-        ruled = positioning or task.get("research_goal") in ("pricing", "compliance", "market_select") or task.get("open_market") or task.get("open_subject")
+        # brief's structure depends on every one of them having run (选品调研 is the newest of them, 2026-12-05)
+        ruled = (positioning or task.get("research_goal") in ("pricing", "compliance", "market_select", "selection")
+                 or task.get("open_market") or task.get("open_subject"))
         llm = self.llm if use_llm and self.llm.configured and not ruled else None
         scenario = self.store.scenarios[task["scenario"]]
         # the model may still translate search terms and read pages when the plan itself is made by rules
@@ -122,6 +123,8 @@ class Agent:
             required.add("mismatch")  # a card that could not be built is explained in the summary and limits instead
         if ctx.results.get("veterans") is not None:
             required.add("veterans")
+        if task.get("research_goal") == "selection":
+            required.add("selection")
         attempts = []
         report = None
         fallback_reason = None
@@ -143,6 +146,11 @@ class Agent:
             question_aspects = tuple(aspect for aspect, terms in matches.items()
                                      if aspect != "price" or set(terms) - {"值得"})
             study = research.build(task, ctx.results, ctx.ledger.items, question_aspects=question_aspects)
+            if study and study["goal"] == "selection":
+                # step 2 as the page shows it: every tool with its source, how many rows it returned and how long it took
+                study["steps"] = [{"tool": s["tool"], "title": s["title"], "status": s["status"], "summary": s["summary"], "note": s.get("note"),
+                                   "seconds": s.get("seconds"), "zhihu": s.get("zhihu")} for s in trace["steps"]]
+                study["evidence_count"] = len(ctx.ledger)
             if study and study["goal"] == "qualification" and study["reply"]:
                 ctx.results["content"] = research.qualification_content(ctx.results.get("content"), study)
             if positioning and study and study["goal"] == "positioning":
@@ -189,9 +197,11 @@ class Agent:
                 trace = json.loads(path.read_text(encoding="utf-8"))
             except ValueError:
                 continue
+            research = (trace.get("views") or {}).get("research") or {}
             rows.append({"run_id": trace["run_id"], "started_at": trace["started_at"], "scenario": trace["task"].get("scenario_name"), "market": trace["task"]["market_name"],
                          "category": trace["task"]["category_name"],
-                         "task": trace["task"]["task"][:60], "writer": trace.get("report", {}).get("writer"), "ok": (trace.get("validation") or {}).get("ok"), "seconds": trace.get("seconds")})
+                         "task": trace["task"]["task"][:60], "writer": trace.get("report", {}).get("writer"), "ok": (trace.get("validation") or {}).get("ok"), "seconds": trace.get("seconds"),
+                         "goal": research.get("goal"), "scenario_id": trace["task"].get("scenario")})  # the history list says which page a run belongs to
         return rows
 
     # ------------------------------------------------------------------ internals

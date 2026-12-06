@@ -469,7 +469,7 @@ def llm_draft(llm: LLMClient, market: str, product_text: str, insight: dict, str
 
 
 def generate(store, market: str, category: str, product_text: str, use_llm: bool = True, scenario_id: str = "ecommerce", inquiry: str | None = None,
-             gap: dict | None = None, facts: str | None = None) -> dict:
+             gap: dict | None = None, facts: str | None = None, *, llm: LLMClient | None = None) -> dict:
     started = time.time()
     scenario = store.scenarios[scenario_id]
     subject = scenario.subject(category)
@@ -477,7 +477,7 @@ def generate(store, market: str, category: str, product_text: str, use_llm: bool
     notes = store.notes_for(scenario_id).check(product_text, market)
     culture_text = product_text if not inquiry else product_text + "\n" + inquiry
     culture = store.culture.retrieve(culture_text, MARKETS.get(market, {}).get("iso3"))
-    llm = LLMClient(store.settings) if use_llm else None
+    llm = (llm or LLMClient(store.settings)) if use_llm else None
 
     gap = gap if gap is not None else inquiry_gap(scenario.detector, inquiry, product_text, scenario.raw.get("quote_elements"))
     if inquiry and gap is not None and "check" not in gap:  # a gap computed before the inquiry check existed

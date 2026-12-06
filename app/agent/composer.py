@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 
+from app import selection
 from app.agent.evidence import EvidenceLedger, citations_in
 from app.llm import LLMClient, LLMError
 
@@ -48,6 +49,54 @@ def _draft_line(draft: dict) -> str:
     head = draft.get("title") or draft.get("subject") or ""
     parts = draft.get("bullets") if isinstance(draft.get("bullets"), list) else draft.get("body") if isinstance(draft.get("body"), list) else []
     return "｜".join([str(head), *(str(part) for part in parts)])
+
+
+def _selection_report(task: dict, results: dict) -> dict:
+    """The headline lines and the section of a 选品调研 run: what the reviews keep saying, then the differentiation
+    hypotheses, then the assumptions. Percentages are the tools' own (every share was registered with the ledger)."""
+    pains = results.get("selection_pains") or {}
+    structure = results.get("selection_structure") or {}
+    listings = results.get("selection_listings") or {}
+    demand = results.get("selection_demand") or {}
+    opportunities = results.get("selection_opportunities") or []
+    if task.get("research_goal") != "selection" or not (pains or structure or listings):
+        return {"headline": [], "section": None}
+    headline = []
+    for item in [row for row in opportunities if row.get("kind") in ("gap", "entry")][:2]:
+        coverage = item.get("coverage") or {}
+        claim = f"前 {coverage['of']} 名竞品里有 {coverage['claiming']} 个在讲（{_pct(coverage['share'])}）" if coverage else "没有可对比的竞品宣称"
+        headline.append(f"{item['label_kind']}「{item['direction']}」：相关差评里 {item['count']} 条提到（{_pct(item['share'])}），{claim}。"
+                        f"这是待验证的机会假设 [{item['evidence_id']}]。")
+    if not headline and (pains.get("families") or []):
+        top = pains["families"][0]
+        headline.append(f"{pains.get('scope_label') or '差评'}里最常提到的是「{top['label']}」（{top['count']} 条，占 {_pct(top['share'])}）[{top['evidence_id']}]；"
+                        + ("没有竞品清单，算不出哪些方向还没被讲透。" if not listings.get("listed") else "差评不够多，没有方向进入机会判断。"))
+    if structure.get("summary"):
+        headline.append(f"{structure['summary']} [{structure['evidence_id']}]")
+    paras = []
+    if pains.get("families"):
+        paras.append({**_para("发现（" + (pains.get("scope_label") or "差评") + f"，共 {pains.get('negative', 0):,} 条）："), "nocite_ok": True})
+        for row in pains["families"][:6]:
+            quote = next((q for q in row.get("quotes") or [] if q.get("evidence_id")), None)
+            line = f"「{row['label']}」{row['count']} 条，占 {_pct(row['share'])} [{row['evidence_id']}]"
+            paras.append(_para(line + (f"。原话：「{quote['text'][:70]}」[{quote['evidence_id']}]" if quote else "") + "。"))
+    if opportunities:
+        paras.append({**_para("差异化机会（痛点出现次数 × 头部竞品里有多少在讲；都是假设，待验证）："), "nocite_ok": True})
+        for item in opportunities:
+            coverage = item.get("coverage")
+            if coverage:
+                said = f"前 {coverage['of']} 名竞品里有 {coverage['claiming']} 个在讲（{_pct(coverage['share'])}）"
+                paras.append(_para(f"{item['label_kind']}｜{item['direction']}：差评里 {item['count']} 条提到，{said} [{item['evidence_id']}]。{item['note']}"))
+            else:
+                paras.append(_para(f"{item['label_kind']}｜{item['direction']}：差评里 {item['count']} 条提到 [{item['evidence_id']}]。{item['note']}"))
+    if listings.get("listed"):
+        first = listings["listed"][0]
+        paras.append(_para(f"竞品清单：价格带 {listings.get('price_text')} 里有 {listings.get('rows')} 个竞品，评论数最多的是「{first['title'][:40]}」"
+                           f"（{first['reviews']:,} 条评论）[{first['evidence_id']}]。"))
+    assumptions = selection.gaps(task.get("selection") or {}, listings, structure, demand, pains)
+    if assumptions:
+        paras.append({**_para("口径与缺口：" + " ".join(assumptions[:6])), "nocite_ok": True})
+    return {"headline": headline, "section": {"id": "selection", "title": "选品报告：发现与差异化机会", "paragraphs": paras}}
 
 
 def deterministic_report(task: dict, results: dict, steps: list[dict]) -> dict:
@@ -139,6 +188,8 @@ def deterministic_report(task: dict, results: dict, steps: list[dict]) -> dict:
         known = {row["id"] for row in draft.get("facts") or []} | {item["id"] for item in draft.get("material") or []}
         cite = next((c for line in draft["lines"] for c in line["cites"] if c in known), None)
         headline.append({"text": f"写了一版{draft['language_name']}稿，{len(draft['lines'])} 行里 {flagged} 行标「待核」，发布前逐行改或删" + (f" [{cite}]" if cite else "") + "。", "nocite_ok": True})
+    selection_report = _selection_report(task, results)
+    headline += selection_report["headline"]
     paragraphs = [{**_para(t["text"]), "nocite_ok": True} if isinstance(t, dict) else _para(t) for t in headline]
     sections.append({"id": "summary", "title": "结论先行", "paragraphs": paragraphs or [{**_para("证据不足，没有可下的结论。"), "nocite_ok": True}]})
 
@@ -314,6 +365,10 @@ def deterministic_report(task: dict, results: dict, steps: list[dict]) -> dict:
             paras.append(_para(text) if cites else {**_para(text), "nocite_ok": True})
         paras.append({**_para(draft["caveat"]), "nocite_ok": True})
         sections.append({"id": "draft", "title": f"目标语言稿（{draft['language_name']}，开放市场）" if draft["mode"] == "llm" else "出稿提纲（未配置大模型）", "paragraphs": paras})
+
+    # 4d. 选品调研 (2026-12-05): findings, differentiation hypotheses, assumptions
+    if selection_report["section"]:
+        sections.append(selection_report["section"])
 
     # 5. veterans
     if veterans is not None:

@@ -28,7 +28,9 @@ THINKING_ONLY = ("LLM 只返回了思考过程，没有正文。这个模型默�
 
 
 class LLMError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, status: int | None = None):
+        super().__init__(message)
+        self.status = status
 
 
 class LLMClient:
@@ -51,18 +53,20 @@ class LLMClient:
     def _key(self, *parts) -> str:
         return self.cache.key(self.settings.llm_model, self.settings.llm_extra_body, *parts)
 
-    def _post(self, body: dict) -> tuple[dict, dict]:
-        """One request. Returns the first (choice, message). Raises LLMError on anything unusable."""
+    def _post(self, body: dict) -> tuple[dict, dict, dict]:
+        """One request. Returns the first choice, its message and the response payload."""
         headers = {"Authorization": f"Bearer {self.settings.llm_api_key}", "Content-Type": "application/json"}
         status, payload = self.transport("POST", self.settings.llm_base_url + "/chat/completions", headers, None, body, self.settings.llm_timeout_s)
         if status != 200:
-            raise LLMError(f"LLM http {status}: {json.dumps(payload, ensure_ascii=False)[:200]}")
+            raise LLMError(f"LLM http {status}: {json.dumps(payload, ensure_ascii=False)[:200]}", status=status)
         try:
             choice = payload["choices"][0]
             message = choice["message"]
         except (KeyError, IndexError, TypeError) as error:
             raise LLMError(f"LLM 返回格式异常: {error}") from error
-        return choice, message
+        if not isinstance(message, dict):
+            raise LLMError("LLM 返回格式异常：缺少消息对象")
+        return choice, message, payload
 
     @staticmethod
     def _text(choice: dict, message: dict) -> str:
@@ -83,10 +87,24 @@ class LLMClient:
         hit = self.cache.get(key, TTL)
         if hit is not None:
             return hit
-        choice, message = self._post(self._body(messages, temperature, max_tokens))
+        choice, message, _ = self._post(self._body(messages, temperature, max_tokens))
         text = self._text(choice, message)
         self.cache.put(key, text, TTL)
         return text
+
+    def chat_with_usage(self, messages: list[dict], *, max_tokens: int = 1600) -> tuple[str, dict[str, int]]:
+        """Call the model without reading or writing the shared disk cache."""
+        if not self.configured:
+            raise LLMError("LLM 未配置")
+        choice, message, payload = self._post(self._body(messages, 0.3, max_tokens))
+        usage = payload.get("usage")
+        counts = {}
+        if isinstance(usage, dict):
+            for field in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                value = usage.get(field)
+                if type(value) is int and value >= 0:
+                    counts[field] = value
+        return self._text(choice, message), counts
 
     def chat_tools(self, messages: list[dict], tools: list[dict], temperature: float = 0.1, max_tokens: int = 800) -> dict:
         """One round of OpenAI-style function calling. Returns the assistant message: {"content", "tool_calls"}.
@@ -97,7 +115,7 @@ class LLMClient:
         hit = self.cache.get(key, TTL)
         if hit is not None:
             return hit
-        choice, message = self._post({**self._body(messages, temperature, max_tokens), "tools": tools, "tool_choice": "auto"})
+        _, message, _ = self._post({**self._body(messages, temperature, max_tokens), "tools": tools, "tool_choice": "auto"})
         tool_calls = message.get("tool_calls") or []
         if not tool_calls and not (message.get("content") or "").strip() and message.get("reasoning_content"):
             raise LLMError(THINKING_ONLY)  # thinking instead of choosing tools: fall back to the rule plan

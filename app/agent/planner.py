@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 
 from app.config import MARKETS
+from app import selection
 from app.landed_cost import read_numbers
 from app.open_world import guess_subject, is_open_subject
 from app.scenario import Scenario, load_scenarios
@@ -107,6 +108,14 @@ def parse_task(payload: dict) -> dict:
         goal = None  # a choice needs two markets; with one it is an ordinary run
         readings["research_goal"] = "需要至少两个候选市场，按普通任务处理"
 
+    # 选品调研: the sentence is a selection task, read by app/selection.py field by field (market, product, price band,
+    # review category, focus), each reading reported the same way as the ones above
+    brief = None
+    if scenario.id == "ecommerce" and goal == "selection":
+        brief = selection.parse_brief(text, scenario, payload.get("selection_edits") or None)
+        market, readings["market"] = brief["market"], "选品任务卡"
+        candidates, readings["candidate_markets"] = [], None
+
     # what the person says about this one product (it has / has not): the only source for claims about the item itself
     product_facts = str(payload.get("product_facts") or "").strip() or None
     readings["product_facts"] = "字段" if product_facts else None
@@ -171,6 +180,10 @@ def parse_task(payload: dict) -> dict:
         named = re.split(r"[\s,，、;；/|（(【\[]", product_text.strip())[0][:16]
         if len(named) >= 2:
             subject, readings["category"] = scenario.subject(named), "从商品识别"
+    if brief is not None:  # the review category the brief chose (else the product's own name), so the review tools know where to look
+        category = brief.get("subject") or brief.get("product") or "other"
+        readings["category"] = "选品任务卡"
+        subject = scenario.subject(category)
 
     # Attach the example's own data only when the task and product copy still match it.
     if not product_facts:
@@ -200,6 +213,8 @@ def parse_task(payload: dict) -> dict:
     if not product_name:
         named = guess_subject(text_rest)
         product_name = named if named and named != subject.name else None
+    if brief is not None:
+        product_name = brief.get("product")
 
     # what the person says it costs and weighs (落地成本)
     cost_inputs = read_numbers(text, product_facts, product_text)
@@ -227,6 +242,11 @@ def parse_task(payload: dict) -> dict:
     if not question:
         question = scenario.default_question.format(**scenario.values(market, subject))
         readings["question"] = "默认问题"
+    if brief is not None:
+        named = brief.get("product") or brief.get("subject_name") or "这个类目"
+        question = (f"{named}在{MARKETS[market]['name']}站{brief['price_text']}这个价格带，竞品是什么格局、差评里反复出现哪些问题、"
+                    "哪些方向还没被竞品讲透？")
+        readings["question"] = "选品任务"
     return {
         "task": text,
         "scenario": scenario.id,
@@ -240,6 +260,7 @@ def parse_task(payload: dict) -> dict:
         "product_facts": product_facts,
         "question": question,
         "research_goal": goal,
+        "selection": brief,
         "candidate_markets": candidates if goal == "market_select" else [],
         "candidate_names": [MARKETS[m]["name"] for m in candidates] if goal == "market_select" else [],
         "cost_inputs": cost_inputs,
@@ -261,6 +282,8 @@ def deterministic_plan(task: dict) -> list[dict]:
     goal = task.get("research_goal")
     if goal == "market_select":
         return compare_plan(task)
+    if goal == "selection":
+        return selection_plan(task)
     if goal in ("pricing", "compliance") or task.get("open_market") or task.get("open_subject"):
         return open_plan(task)
     if scenario_id == "ecommerce" and goal == "positioning":
@@ -306,6 +329,23 @@ def deterministic_plan(task: dict) -> list[dict]:
 PRICE_WORDS = re.compile(r"价格|定价|售价|价位|价格带|卖多少钱|多少钱|price|pricing")
 COST_WORDS = re.compile(r"利润|毛利|成本|关税|运费|佣金|赚不赚|能赚|会亏|到手|落地价|margin|landed", re.I)
 COMPLIANCE_WORDS = re.compile(r"认证|合规|准入|法规|资质|备案|注册|标签|标志|ce\b|fcc|pse|kc\b|ukca|mocra|gpsr", re.I)
+
+
+def selection_plan(task: dict) -> list[dict]:
+    """Step 2 of 选品调研: the listing snapshot first (the other tools count what it found), then search demand, the
+    negative reviews (which also carry step 3's hypotheses), and the veterans on the category. Rules and tables only."""
+    brief = task.get("selection") or {}
+    args = {"market": task["market"], "product": brief.get("product") or task["category"], "category": task["category"], "band": brief.get("price_text")}
+    named = brief.get("product") or brief.get("subject_name") or task["category_name"]
+    question = f"{task['market_name']}站卖{named}，{brief.get('price_text') or '不限价格'}这个价格带好做吗？选品和避坑的经验有哪些？"
+    return [
+        {"tool": "competitor_listings", "args": args, "why": "第二步·取数：从商品表快照里筛出价格带内的竞品", "required": True},
+        {"tool": "market_structure", "args": args, "why": "第二步·算结构：竞品数量、价格分布、评分、集中度、新上架", "required": True},
+        {"tool": "search_demand", "args": args, "why": "第二步·看需求：必应联想词和竞品标题里的高频词", "required": True},
+        {"tool": "review_pain_points", "args": args, "why": "第二步·读差评：同类商品差评里反复出现的问题，并据此提出差异化机会假设", "required": True},
+        {"tool": "ask_veterans", "args": {"market": task["market"], "category": task["category"], "question": question},
+         "why": "问知乎过来人：这个类目的选品与避坑经验", "required": False},
+    ]
 
 
 def open_plan(task: dict) -> list[dict]:
@@ -394,4 +434,5 @@ def planner_system(scenario: Scenario) -> str:
     )
 
 
-__all__ = ["COMPLIANCE_WORDS", "COST_WORDS", "PRICE_WORDS", "compare_plan", "deterministic_plan", "open_plan", "parse_task", "planner_system"]
+__all__ = ["COMPLIANCE_WORDS", "COST_WORDS", "PRICE_WORDS", "compare_plan", "deterministic_plan", "open_plan", "parse_task", "planner_system",
+           "selection_plan"]

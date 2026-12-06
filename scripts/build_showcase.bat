@@ -10,6 +10,8 @@ if not exist "%PY%" ( echo [错误] 没找到 %PY% & pause & exit /b 1 )
 
 echo [1/4] 日本精华调研示例（实时知乎：错位卡 + 问过来人）
 "%PY%" showcase\workbench\prepare-research.py || goto :fail
+echo [1a/4] 上新任务示例（AI 总监 + 四个专员，日本精华）
+"%PY%" showcase\workbench\prepare-launch.py || goto :fail
 echo [1b/4] 开放市场示例（韩国宠物烘干箱）与追问回放
 "%PY%" showcase\workbench\prepare-plus.py || goto :fail
 echo [2/4] 德国询盘调研示例

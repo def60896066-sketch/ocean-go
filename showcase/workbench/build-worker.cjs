@@ -6,11 +6,19 @@ Object.assign(files, {
   '/style.css': ['showcase/style.css', 'text/css; charset=utf-8'],
   '/app.js': ['showcase/app.js', 'application/javascript; charset=utf-8'],
 });
-for(const n of ['app.js','agent_plus.js','cockpit.js','result.js','release.js','story.js','insight.js','research.js','zhihu_account.js','style.css','workbench.css','release.css','insight.css','hero.webp']) files['/static/'+n]=['app/static/'+n,n.endsWith('.css')?'text/css; charset=utf-8':n.endsWith('.js')?'application/javascript; charset=utf-8':'image/webp'];
+// The workbench is a shell plus the kernel (ocean.js) and one file per capability (cap/); nothing is built or bundled.
+const capability = fs.readdirSync(path.join(root,'app/static/cap')).filter(name=>name.endsWith('.js')).sort().map(name=>'cap/'+name);
+// 页头主视图：每一步一张底图
+const heroDir=path.join(root,'app/static/hero');
+const hero = fs.existsSync(heroDir) ? fs.readdirSync(heroDir).filter(name=>name.endsWith('.webp')).sort().map(name=>'hero/'+name) : [];
+for(const n of ['app.js','ocean.js','assistant.js','assistant.css','zhihu_account.js','style.css','capabilities.json',...capability,...hero]) {
+  const type=n.endsWith('.webp')?'image/webp':n.endsWith('.css')?'text/css; charset=utf-8':n.endsWith('.js')?'application/javascript; charset=utf-8':n.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream';
+  files['/static/'+n]=['app/static/'+n,type];
+}
 files['/static/demo.js']=['showcase/workbench/demo.js','application/javascript; charset=utf-8'];
 const manifestPath=path.join(root,'showcase/workbench/plus-manifest.json');
 const plus=fs.existsSync(manifestPath)?JSON.parse(fs.readFileSync(manifestPath,'utf8')).research:[];
-for(const n of ['health','catalog','scenarios','loop','insight','compare','distribution','traces','research','research-trade','research-kindle','checklists',
+for(const n of ['health','catalog','scenarios','loop','insight','compare','distribution','traces','research','research-trade','research-kindle','checklists','launch',
                 ...(plus.length?['plus-manifest','followups',...plus]:[])]) files['/demo/'+n+'.json']=['showcase/workbench/'+n+'.json','application/json; charset=utf-8'];
 const bundle={}; for(const [url,[file,type]] of Object.entries(files)) bundle[url]={type,body:read(file).toString('base64')};
 const workbench=read('app/static/index.html').toString('utf8').replace('</head>', '  <script src="/static/demo.js"></script>\n</head>');
@@ -72,7 +80,7 @@ export default {
     const match = pathname.match(/^\\/api\\/agent\\/runs\\/([a-zA-Z0-9_-]+)$/);
     if (request.method === 'GET' && match) {
       const traces = Object.values(parse(all['/demo/traces.json']));
-      traces.push(...['research','research-trade','research-kindle',...${JSON.stringify(plus)}].map(name => parse(all['/demo/'+name+'.json']).trace));
+      traces.push(...['research','research-trade','research-kindle','launch',...${JSON.stringify(plus)}].map(name => parse(all['/demo/'+name+'.json']).trace));
       const trace = traces.find(row => row.run_id === match[1]);
       if (trace) return Response.json(trace);
     }

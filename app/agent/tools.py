@@ -337,7 +337,7 @@ def localize_copy(ctx: RunContext, market: str | None = None, product_text: str 
                           "开放市场和词典外商品暂不生成目标语言稿")
     inquiry = ctx.task.get("inquiry") if ctx.scenario.id == "foreign_trade" else None
     result = content.generate(ctx.store, market, subject.id, product_text, use_llm=ctx.llm is not None and ctx.llm.configured, scenario_id=ctx.scenario.id,
-                              inquiry=inquiry, gap=ctx.results.get("inquiry_gap"), facts=product_facts)
+                              inquiry=inquiry, gap=ctx.results.get("inquiry_gap"), facts=product_facts, llm=ctx.llm)
     strategy = result["strategy"]
     for raw in re.findall(r"(\d+(?:\.\d+)?)\s*[%％]", product_facts or ""):  # the person's own figures may be quoted back
         ctx.ledger.numbers.update({f"{float(raw):.0f}", f"{float(raw):.1f}"})
@@ -751,6 +751,10 @@ TOOLS.update({
                        _schema({"market": MARKET, "category": CATEGORY, "product_text": {"type": "string"}, "product_facts": {"type": "string"}}, []),
                        tools_plus.open_draft, scenarios=("ecommerce",)),
 })
+
+from app.agent import tools_selection  # noqa: E402 - 选品调研 (2026-12-05): the four data tools of the selection line
+
+TOOLS.update(tools_selection.TOOLS)
 
 
 def tools_for(scenario: Scenario) -> dict[str, Tool]:

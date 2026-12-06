@@ -14,6 +14,19 @@
       "origin": "The Multilingual Amazon Reviews Corpus (MARC)"
     },
     {
+      "name": "McAuley-Lab__Amazon-Reviews-2023__meta-prefix",
+      "title": "Amazon Reviews 2023 商品表前缀（选品调研用）",
+      "source": "huggingface",
+      "repo": "McAuley-Lab/Amazon-Reviews-2023",
+      "status": "downloaded_partial",
+      "tier": "core",
+      "license": "研究发布，条款以官方数据卡为准",
+      "commercial": "custom_terms",
+      "use": "选品调研：美国站三个类目的商品表，家居厨房 91,499 条、工具与家装 89,853 条、全美妆 112,578 条，字段有售价、评分、评论数、上架日期、标题和卖点。家居和工具两类各取类目文件的前 320 MB（约 2.9% 和 6.9%，文件内无序，近似随机抽样）；美妆是旧项目已有的全量文件压成的精简表",
+      "limits": "仅限研究用途，和 MARC 同属 Amazon 研究数据，商用前读官方数据卡。前缀是抽样不是全量，按比例反推的全类目数量是估算；匹配到的商品里约一半没有价格（美妆只有 15% 带价格），竞品数因此偏低",
+      "origin": "Amazon Reviews 2023 (McAuley Lab), item metadata"
+    },
+    {
       "name": "ntquang0410__zh-vie_ecom",
       "title": "中越电商标题、属性、描述平行语料",
       "source": "huggingface",
